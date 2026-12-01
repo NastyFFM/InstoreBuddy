@@ -48,7 +48,6 @@
   .rec { display:inline-block; width:9px; height:9px; border-radius:50%; background:#ff4d4d; margin-right:6px; animation:blink 1s steps(2) infinite; }
   @keyframes blink { 50% { opacity:.2; } }
   #status { position:fixed; right:12px; bottom:8px; font-size:12px; color:#626675; }
-  #pvPhone, #pvScreen { position:absolute; } /* nested inside the perspective wrapper, so #stage > * does not cover them */
   .pvstep { padding:14px 16px; border-radius:14px; background:rgba(12,22,52,.7); border:1px solid rgba(143,176,255,.25); color:#c8cbd9; font-size:14px; line-height:1.4; }
   .pvstep b { display:block; margin-bottom:4px; color:#8fb0ff; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
   /* fullscreen button: top right, always visible until the TV is in fullscreen */
@@ -58,6 +57,9 @@
   body.fullscreen #fs { opacity:0; pointer-events:none; }
   body.fullscreen.idle { cursor:none; }
 </style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
@@ -69,6 +71,7 @@
 import { NEW, FEATURES, fmt, age } from './flow-data.js';
 import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap, sceneVideo, syncVideos, clock, preloadScene, loadingHTML } from './camui.js';
 import { PV_W, PV_H, PV_CSS, PV_STEPS, pvInitial, pvHTML, pvApply, pvTap } from './privacy.js';
+import { createPhone3D } from './phone3d.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${PV_CSS}</style>`);
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}</style>`);
 
@@ -78,7 +81,8 @@ const F = '/assets/figma/';
 const DISPLAY = new URLSearchParams(location.search).get('display') || '04'; // shown on TV and phone ("Display 04")
 
 // ---- stage scaling
-function fit() { const s = Math.min(innerWidth / 960, innerHeight / 540); $('#stage').style.transform = `scale(${s}) translate(-50%, -50%)`; }
+let stageScale = 1, p3 = null; // p3: the 3D phone of Privacy Display (created on first use)
+function fit() { const s = stageScale = Math.min(innerWidth / 960, innerHeight / 540); $('#stage').style.transform = `scale(${s}) translate(-50%, -50%)`; if (p3) p3.resize(s); }
 addEventListener('resize', fit); fit();
 
 // ---- building blocks (Figma coordinates)
@@ -197,10 +201,16 @@ function hlOrient(m) { if (Number.isFinite(m.roll)) hlTarget = m.roll; }
 setInterval(() => { if ($('#hlPhone')) syncVideos(); }, 300); // all scene videos follow the clock (set by the phone)
 requestAnimationFrame(function loop() { if (flow?.step === '06' && flow.feature === 'hlock') hlApply(); requestAnimationFrame(loop); }); // first frame: after `flow` is declared
 
-// Privacy Display: the visitor runs the simulator on the phone; the TV shows the same screen on a virtual phone that
-// turns around its Y axis with the phone's side tilt – the TV plays "the person next to you".
-const PVX = { cx: 690, cy: 285, sw: 170, sh: 340, bez: 9 };
+// Privacy Display: the visitor runs the simulator on the phone; the TV shows the same screen on a 3D Galaxy S26 Ultra
+// that turns around its Y axis with the phone's side tilt – the TV plays "the person next to you".
+const P3 = { l: 455, t: 28, w: 470, h: 452 }; // view of the 3D phone on the stage
 let pvState = pvInitial(), pvAngle = 0, pvTarget = 0;
+function mountP3() { // one WebGL/CSS3D phone for the page; re-attached whenever the stage is re-rendered
+  if (!p3) p3 = createPhone3D({ screenW: PV_W, screenH: PV_H, w: P3.w, h: P3.h });
+  p3.resize(stageScale);
+  $('#p3').append(p3.canvas, p3.cssEl);
+  p3.screenEl.innerHTML = pvHTML(pvState);
+}
 function pvStepText() {
   const s = pvState, st = PV_STEPS[s.step];
   return s.phase === 'step' ? `<b>${esc(st.title)}</b>${esc(st.text)}`
@@ -208,7 +218,6 @@ function pvStepText() {
     : s.phase === 'end' ? '<b>Done</b>You decide what stays private.' : '<b>Ready</b>Start the test on your phone.';
 }
 function privacy() {
-  const L = PVX.cx - PVX.sw / 2 - PVX.bez, T = PVX.cy - PVX.sh / 2 - PVX.bez;
   return `<div style="${at(0, 0, 960, 540)}background:radial-gradient(ellipse at 75% 45%, #12306e 0%, #071230 45%, #03050c 80%)"></div>
     ${head('Privacy Display · Live')}
     <p class="t" style="${at(46, 82, 420)}font:500 11px/1.3 ui-monospace, Menlo, monospace;letter-spacing:.16em;color:#9fb4e8">GALAXY S26 ULTRA  /  PRIVACY DISPLAY</p>
@@ -216,24 +225,21 @@ function privacy() {
     ${txt(46, 272, 420, 18, '#fff', 'Tilt your phone. See what others can’t.', 'sb')}
     <div id="pvStep" class="pvstep" style="${at(46, 314, 330)}">${pvStepText()}</div>
     <p id="pvAngle" class="t" style="${at(46, 452, 330)}font:500 13px ui-monospace, Menlo, monospace;color:#9fb4e8">VIEWING ANGLE  0°</p>
-    <div style="${at(L - 60, T - 20, PVX.sw + 2 * PVX.bez + 120, PVX.sh + 2 * PVX.bez + 40)}perspective:900px">
-      <div id="pvPhone" style="${at(60, 20, PVX.sw + 2 * PVX.bez, PVX.sh + 2 * PVX.bez)}border-radius:24px;background:#0b0c10;border:1px solid #3a4a7a;box-shadow:0 0 40px rgba(62,145,255,.25), 0 18px 50px rgba(0,0,0,.6);transform-style:preserve-3d">
-        <div id="pvScreen" style="${at(PVX.bez, PVX.bez, PVX.sw, PVX.sh)}border-radius:17px;overflow:hidden;background:#000"><div style="width:${PV_W}px;height:${PV_H}px;transform:scale(${PVX.sw / PV_W});transform-origin:0 0">${pvHTML(pvState)}</div></div></div></div>
-    <p class="t" style="${at(PVX.cx - 140, 486, 280)}text-align:center;font:500 11px ui-monospace, Menlo, monospace;letter-spacing:.14em;color:#9fb4e8">WHAT THE PERSON NEXT TO YOU SEES</p>
+    <div id="p3" style="${at(P3.l, P3.t, P3.w, P3.h)}overflow:hidden"></div>
+    <p class="t" style="${at(P3.l + P3.w / 2 - 140, 486, 280)}text-align:center;font:500 11px ui-monospace, Menlo, monospace;letter-spacing:.14em;color:#9fb4e8">WHAT THE PERSON NEXT TO YOU SEES</p>
     <p class="foot" style="left:46px;top:510px">Tilt your phone to the side  •  Illustrative simulator view</p>`;
 }
 function pvUpdate() { // new simulator state from the phone: swap the mirrored screen + step text, keep the stage
-  const scr = $('#pvScreen');
-  if (!scr) return;
-  scr.firstElementChild.innerHTML = pvHTML(pvState);
+  if (!$('#p3') || !p3) return;
+  p3.screenEl.innerHTML = pvHTML(pvState);
   $('#pvStep').innerHTML = pvStepText();
 }
 requestAnimationFrame(function pvLoop() {
-  const ph = $('#pvPhone');
-  if (ph) {
+  if ($('#p3') && p3) {
     pvAngle += (pvTarget - pvAngle) * 0.25;
-    ph.style.transform = `rotateY(${Math.max(-75, Math.min(75, pvAngle))}deg)`;
-    pvApply($('#pvScreen'), pvAngle, pvState);
+    p3.phone.rotation.y = (Math.max(-75, Math.min(75, pvAngle)) * Math.PI) / 180;
+    pvApply(p3.screenEl, pvAngle, pvState);
+    p3.render();
     const a = Math.round(Math.abs(pvAngle));
     $('#pvAngle').textContent = `VIEWING ANGLE  ${a}°  ·  ${a < 8 ? 'FRONT' : 'SIDE'}`;
   }
@@ -290,6 +296,7 @@ function render() {
     : s === '05' ? calibrate() : s === '06' ? (flow.feature === 'hlock' ? hlock() : flow.feature === 'privacy' ? privacy() : live()) : s === '07' ? aiGuide()
     : PRIVATE_SUB[s] ? privateOffer(PRIVATE_SUB[s]) : s === '11' ? reveal() : s === '12' ? offerReady() : s === '13' ? nextStep()
     : idle();
+  if ($('#p3')) mountP3(); // Privacy Display: attach the 3D phone to the fresh stage
   applyDevice();
 }
 setInterval(() => { if (!(phone && flow)) { ownerIdx = (ownerIdx + 1) % OWNERS.length; render(); } }, 4000); // idle: "Own a Galaxy S2x?"
@@ -362,7 +369,7 @@ function handle(m) {
   else if (m.t === 'btn' && m.name === 'recenter') { zero = null; last = null; ptr.x = 785; ptr.y = 323; } // next fresh sample = centre
   else if (m.t === 'ui') { // mirrored taps on the camera UI + the phone's video clock
     if (m.tap && $('#hlScreen')) camTap($('#hlScreen'), m.tap[0], m.tap[1]);
-    if (m.tap && $('#pvScreen')) pvTap($('#pvScreen'), m.tap[0], m.tap[1]);
+    if (m.tap && $('#p3') && p3) pvTap(p3.screenEl, m.tap[0], m.tap[1]);
     if (m.pv) { pvState = m.pv; pvUpdate(); }
     if (Number.isFinite(m.vt)) clock.t0 = performance.now() - m.vt * 1000;
     return;
