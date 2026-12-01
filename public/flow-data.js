@@ -80,6 +80,11 @@ FEATURES.hlock = { label: 'Horizontal Lock', sub: 'Keep the horizon level', titl
   left: () => '–', leftLabel: 'Horizontal Lock', right: () => 'Super Steady', q: 'What does Horizontal Lock do?',
   a: ['Your horizon stays level.', 'Horizontal Lock keeps the horizon straight in your video, even when you turn or tilt the phone while filming.'],
   phoneA: 'Horizontal Lock keeps the horizon straight in your video, even when you turn or tilt the phone while filming. It is part of Super Steady video.\n\nWould you like to try it on the TV?' };
-export const FEATURE_ORDER = ['display', 'camera', 'battery', 'ai', 'hlock'];
+// Privacy Display (Galaxy S26 Ultra): port of the PrivacyDisplaySimulator, run on the phone and mirrored on the TV.
+FEATURES.privacy = { label: 'Privacy Display', sub: 'Keep side glances out', title: 'Privacy Display', icon: '/assets/icon-privacy.svg',
+  left: () => '–', leftLabel: 'Privacy Display', right: () => 'Built in', q: 'How does Privacy Display work?',
+  a: ['Clear from the front, dark from the side.', 'Privacy Display limits what others can see from the side – for the whole screen, only notifications or selected apps.'],
+  phoneA: 'Privacy Display limits what others can see from the side. You choose: the whole screen, only notifications or selected apps like banking.\n\nWould you like to try it on your phone?' };
+export const FEATURE_ORDER = ['display', 'camera', 'battery', 'ai', 'hlock', 'privacy'];
 
 export const FREE_ANSWER = 'Thanks for your question. In this demo I only answer with approved product content – a store employee is happy to help with anything else.';

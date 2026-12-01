@@ -30,6 +30,8 @@ User-Flow und Design kommen aus Figma („M · Paired UI journey“, 14 Momente,
 - `public/assets/figma/` – Bilder und Icons aus Figma. `public/assets/juggling.mp4` (+ Poster) – Video für die Horizontal-Lock-Simulation, aus `Assets/HorizontalLock_Juggling.mov` (1920 px, 30 fps, ohne Ton). Der Server kann Range-Requests (206), sonst spielt Safari/iPhone keine Videos.
 - **Horizontal Lock** (Feature-Karte auf 04): Handy zeigt die Samsung-Kamera-UI (`public/camui.js`), das virtuelle Handy auf dem TV dieselbe UI (gleicher Code, Taps werden gespiegelt). Drehen per Bewegungssensor (Touch: im Sucher ziehen). Start mit Lock an (heller, gerader Rahmen in Größe des aufrechten Handys, Aufnahme rechts bleibt gerade), dann Lock aus (Aufnahme kippt). „✕ Features“ führt zurück zu 04.
 
+- **Privacy Display** (Feature-Karte auf 04): Port des PrivacyDisplaySimulator (`public/privacy.js`). Der Besucher spielt den Simulator auf dem Handy durch (Intro, Kalibrierung, 4 Schritte, Ende); der TV zeigt dieselbe Oberfläche auf einem virtuellen Handy, das sich mit der Seitenneigung um die Y-Achse dreht und genauso abdunkelt („what the person next to you sees“). „✕ Features“ führt zurück; danach kalibrieren Zeige-Features neu.
+
 ### Debug: alte Demo (kommt später raus)
 
 Der orange **DEBUG**-Knopf oben auf dem Handy schaltet Handy und TV in die alte Demo (`/legacy-control`, `/legacy-tv`: Gerätecheck, Live-Spiegel, 3D-Vergleich mit Gyro). „Debug: Figma-Flow“ führt zurück. `/legacy-tv?demo` zeigt den 3D-Vergleich ohne Handy.

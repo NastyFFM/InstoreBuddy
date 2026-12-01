@@ -112,10 +112,13 @@
 import { sig, collect, matchIPhone, androidName } from './detect.js';
 import { NEW, NEW_ORDER, CATALOG, POPULAR, find, adHoc, value, fmt, FEATURES, FEATURE_ORDER, FREE_ANSWER } from './flow-data.js';
 import { CAM_W, CAM_H, CAM_CSS, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
+import { PV_W, PV_H, PV_CSS, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
   body.camera, body.camera #app { background:#000; }
   .camwrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
-  #camroot { width:${CAM_W}px; height:${CAM_H}px; flex:none; transform-origin:50% 50%; }</style>`);
+  #camroot { width:${CAM_W}px; height:${CAM_H}px; flex:none; transform-origin:50% 50%; }
+  #pvroot { width:${PV_W}px; height:${PV_H}px; flex:none; transform-origin:50% 50%; }
+  ${PV_CSS}</style>`);
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -125,7 +128,7 @@ const session = new URLSearchParams(location.search).get('s');
 // ---- journey state (moment numbers as in the Figma file)
 const st = { step: 'connect', cur: null, candidates: [], search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1,
   storage: null, storageHelp: false, screen: null, power: 'yes', body: 'none', ai: null, offer: null, display: '04', help: false,
-  hlock: true, posture: null }; // hlock: Horizontal Lock on/off (starts on, then off); posture: 'pointer' | 'upright' the phone was calibrated for
+  hlock: true, posture: null, pv: pvInitial() }; // hlock: Horizontal Lock on/off (starts on, then off); posture: 'pointer' | 'upright' the phone was calibrated for
 
 // ---- connection to the TV (same pattern as MarshallMission: pid in localStorage, 1 s reconnect)
 let pid = '';
@@ -152,6 +155,7 @@ function push() {
   send({ t: 'flow', step: st.step, feature: st.feature, zoom: st.zoom, motion: st.motion, newKey: st.newKey, hlock: st.hlock,
     cur: st.cur && { name: st.cur.name, year: st.cur.year, img: st.cur.img, inch: st.cur.inch, hz: st.cur.hz, mp: st.cur.mp, mah: st.cur.mah },
     indicative: st.cur ? Math.max(0, n.price - value(st.cur)) : null, tradeInEst: st.cur ? value(st.cur) : null, guidance: st.ai ? FEATURES[st.feature].a : null });
+  if (st.step === '06' && st.feature === 'privacy') send({ t: 'ui', pv: st.pv }); // Privacy Display: TV mirrors the simulator state
 }
 // After a screen change taps are ignored briefly: CTAs sit in the same spot on every screen, so a double tap
 // (or a ghost click) on "Yes, compare" would otherwise hit "Receive your offer" on 04 and skip the remote.
@@ -264,7 +268,7 @@ const SCREENS = {
     <ol class="steps"><li><span>1</span> Allow motion access</li><li><span>2</span> Point at the target on the TV</li><li><span>3</span> Tap “I’m ready” to recenter</li></ol>
     <p class="muted" style="margin:30px 11px 0;font-size:14px">You can switch to touch at any time.</p></main>
     ${bottom('Allow motion & I’m ready', 'motion', 'Use touch controls instead', 'touch')}`,
-  '06': () => st.feature === 'hlock' ? hlockScreen() : `${header(pillConn())}<main><h1>${esc(FEATURES[st.feature].label)} controller</h1>
+  '06': () => st.feature === 'privacy' ? privacyScreen() : st.feature === 'hlock' ? hlockScreen() : `${header(pillConn())}<main><h1>${esc(FEATURES[st.feature].label)} controller</h1>
     <p style="text-align:right;margin-top:15px"><button data-act="askAi" style="color:var(--mute);font-weight:500;font-size:12px">Ask AI promoter</button></p>
     <p class="sub" style="margin-top:18px">${esc(curName())}  →  ${esc(nw().name)}</p>
     <div class="toggles"><button class="pill ${st.motion === 'motion' ? 'p-ok' : 'p-chip'}" data-act="motionOn" style="min-width:121px">${st.motion === 'motion' ? 'Motion on' : 'Use motion'}</button>
@@ -340,6 +344,74 @@ const SCREENS = {
 // ---- Horizontal Lock: full-screen camera UI, identical to the virtual phone on the TV (lock on first, then off)
 const hl = { tilt: 0, target: 0, sent: null, sentAt: 0, drag: null };
 const inCam = () => st.step === '06' && st.feature === 'hlock';
+// ---- Privacy Display: the simulator full screen on the phone, same UI mirrored on the TV (virtual phone turns on Y)
+const pv = { raw: { g: 0, b: 0 }, zero: { g: 0, b: 0 }, angle: 0, slider: 0, sent: null, sentAt: 0, timers: [] };
+const inPv = () => st.step === '06' && st.feature === 'privacy';
+function privacyScreen() {
+  const s = Math.min(innerWidth / PV_W, innerHeight / PV_H);
+  return `<div class="camwrap"><div id="pvroot" style="transform:scale(${s})">${pvHTML(st.pv)}</div></div>`;
+}
+const pushPv = () => send({ t: 'ui', pv: st.pv });
+function pvSet(patch) { Object.assign(st.pv, patch); pushPv(); render(); }
+addEventListener('deviceorientation', (e) => {
+  if (!inPv() || e.gamma == null) return;
+  pv.raw = { g: e.gamma, b: e.beta };
+  if (!st.pv.sensor) pvSet({ sensor: true }); // hides the slider fallback
+});
+requestAnimationFrame(function pvLoop(now) {
+  if (inPv() && $('#pvroot')) {
+    // side tilt (gamma) drives the effect, forward/back only weakly (same maths as the simulator)
+    const dg = pv.raw.g - pv.zero.g, db = pv.raw.b - pv.zero.b;
+    const target = st.pv.sensor ? Math.sign(dg || 1) * Math.hypot(dg, db * 0.3) : pv.slider;
+    pv.angle += (target - pv.angle) * 0.2;
+    pvApply($('#pvroot'), pv.angle, st.pv);
+    if (now - pv.sentAt > 30 && Math.abs(pv.angle - (pv.sent ?? 1e9)) > 0.1) { send({ t: 'orient', y: +pv.angle.toFixed(2) }); pv.sent = pv.angle; pv.sentAt = now; }
+  }
+  requestAnimationFrame(pvLoop);
+});
+function pvClear() { pv.timers.forEach(clearTimeout); clearInterval(pv.timers.cd); clearInterval(pv.timers.sample); pv.timers = []; }
+function pvGo(i) {
+  pvClear();
+  if (i >= PV_STEPS.length) return pvSet({ phase: 'end', notif: false });
+  const step = Math.max(0, i), s = PV_STEPS[step];
+  pvSet({ phase: 'step', step, priv: s.mode !== 'off', max: false, notif: false, pin: 0 });
+  if (s.scene === 'feed') pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1200));
+}
+function pvCalibrate() { pvClear(); pvSet({ phase: 'calib', counting: false, count: '' }); }
+async function pvPermission() { try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {} }
+const PV_ACT = {
+  start: async () => { await pvPermission(); pvCalibrate(); },
+  calibOk: () => { // 3-2-1 while sampling the reading posture → zero point
+    const samples = [];
+    let n = 3;
+    pvSet({ counting: true, count: n });
+    pv.timers.sample = setInterval(() => samples.push({ ...pv.raw }), 50);
+    pv.timers.cd = setInterval(() => {
+      if (--n > 0) return pvSet({ count: n });
+      clearInterval(pv.timers.cd); clearInterval(pv.timers.sample);
+      if (st.pv.sensor && samples.length) pv.zero = { g: samples.reduce((a, x) => a + x.g, 0) / samples.length, b: samples.reduce((a, x) => a + x.b, 0) / samples.length };
+      pv.slider = 0; pv.angle = 0;
+      pvGo(0);
+    }, 700);
+  },
+  next: () => pvGo(st.pv.step + 1), back: () => pvGo(st.pv.step - 1), again: () => pvGo(0), recal: () => pvCalibrate(),
+  exit: () => { pvClear(); go('04'); },
+  notif: () => { pvSet({ notif: false }); pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1500)); },
+  key: (el) => {
+    const k = el.dataset.k;
+    const pin = k === '⌫' ? Math.max(0, st.pv.pin - 1) : Math.min(4, st.pv.pin + 1);
+    pvSet({ pin });
+    if (pin === 4) pv.timers.push(setTimeout(() => pvSet({ pin: 0 }), 600));
+  },
+};
+function wirePv() {
+  const root = $('#pvroot'), s = root.getBoundingClientRect().width / PV_W;
+  root.onpointerdown = (e) => { const r = root.getBoundingClientRect(); send({ t: 'ui', tap: [Math.round((e.clientX - r.left) / s), Math.round((e.clientY - r.top) / s)] }); };
+  root.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b && PV_ACT[b.dataset.pv]) PV_ACT[b.dataset.pv](b); };
+  root.onchange = (e) => { const b = e.target.closest('[data-pv]'); if (b?.dataset.pv === 'priv' || b?.dataset.pv === 'max') pvSet({ [b.dataset.pv]: b.checked }); };
+  root.oninput = (e) => { if (e.target.dataset.pv === 'angle') pv.slider = +e.target.value; };
+}
+
 function hlockScreen() {
   const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
   return `<div class="camwrap"><div id="camroot" style="transform:scale(${s})">${camHTML(st.hlock)}</div></div>`;
@@ -352,7 +424,7 @@ requestAnimationFrame(function camLoop(now) {
   }
   requestAnimationFrame(camLoop);
 });
-addEventListener('resize', () => { if (inCam()) render(); });
+addEventListener('resize', () => { if (inCam() || inPv()) render(); });
 // the phone's clock leads: its video keeps running locally, the TV follows the time we send (~ network delay)
 setInterval(() => { if (!inCam()) return; syncVideos(); send({ t: 'ui', vt: +(((performance.now() - clock.t0) / 1000)).toFixed(3) }); }, 1000);
 // taps on the camera UI: shown on the TV too (design coordinates), lock toggle + exit; touch fallback = drag to rotate
@@ -386,14 +458,14 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 
 function render() {
   document.body.classList.toggle('dark', st.step === '11');
-  document.body.classList.toggle('camera', inCam());
+  document.body.classList.toggle('camera', inCam() || inPv());
   $('#app').innerHTML = SCREENS[st.step]();
   $('#debug').hidden = !session || dead;
   if (st.step === '03') {
     const q = $('#q');
     q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   }
-  if (st.step === '06') { if (inCam()) wireCam(); else wirePad(); }
+  if (st.step === '06') { if (inPv()) wirePv(); else if (inCam()) wireCam(); else wirePad(); }
   if (st.step === '07') $('#askForm').onsubmit = (e) => { e.preventDefault(); const v = $('#askIn').value.trim(); if (!v) return; st.ai = { q: v, a: FREE_ANSWER }; render(); };
 }
 
@@ -424,6 +496,8 @@ const ACT = {
     // Horizontal Lock never needs the calibration screen (absolute roll): ask for motion right in this tap and go.
     // So 05 only shows for the first pointer feature (Figma moment 05) and when switching from Horizontal Lock.
     if (f === 'hlock') { if (st.motion !== 'touch') allowMotion(); else go('06'); return; }
+    // Privacy Display brings its own intro + calibration (phone held upright like for reading)
+    if (f === 'privacy') { st.pv = pvInitial(); if (st.motion === 'motion') st.posture = 'upright'; go('06'); return; }
     go(st.motion === 'touch' || (st.motion === 'motion' && st.posture === 'pointer') ? '06' : '05');
   },
   more: () => toast('More features coming soon.'), all: () => go('04'),
