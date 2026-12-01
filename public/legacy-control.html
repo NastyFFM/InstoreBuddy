@@ -324,8 +324,7 @@ $('gyro').onclick = async () => {
   // iPhone (and newer Chrome): motion access needs a permission, asked inside this tap. Like MarshallMission it
   // doesn't block: if no sensor data arrives, the hint says why.
   let answer = 'granted';
-  // only iPhone needs the request; asking Chrome repeatedly makes it block motion sensors for the site
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') answer = await DeviceOrientationEvent.requestPermission(); } catch {}
+  try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') answer = await DeviceOrientationEvent.requestPermission(); } catch {}
   gyroOn = true;
   lastOrient = 0;
   $('gyroHint').textContent = '';

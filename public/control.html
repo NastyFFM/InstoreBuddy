@@ -183,7 +183,14 @@ async function wakeLock() {
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
 }
 addEventListener('deviceorientation', (e) => {
-  if (!gyroOn || st.motion !== 'motion' || e.alpha == null) return;
+  if (!gyroOn || st.motion !== 'motion' || e.gamma == null) return;
+  if (inPv()) { // Privacy Display: side tilt, computed on the phone (see pvLoop)
+    lastOrient = performance.now();
+    pv.raw = { g: e.gamma, b: e.beta };
+    if (!st.pv.sensor) pvSet({ sensor: true }); // hides the slider fallback
+    return;
+  }
+  if (e.alpha == null) return;
   if (inCam()) { // Horizontal Lock: the phone computes its own roll (no lag on its own screen) and sends it to the TV
     lastOrient = performance.now(); // sensor data arrives (allowMotion's touch fallback checks this)
     const r = rollOf(e.beta, e.gamma);
@@ -196,13 +203,18 @@ addEventListener('deviceorientation', (e) => {
   lastOrient = now;
   send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o: screen.orientation?.angle ?? 0 });
 });
-// Motion permission: only iPhone/iPad Safari needs (and allows) an explicit request. Newer Chrome also exposes
-// requestPermission, but asking there repeatedly makes Chrome block motion sensors for the whole site – on Android
-// the sensors work without asking, so we never call it there.
-const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Motion permission: request it whenever the browser offers requestPermission (iPhone Safari and newer Chrome need
+// it before they deliver sensor data). Must run inside a tap.
 async function askMotion() {
-  if (!APPLE || typeof window.DeviceOrientationEvent?.requestPermission !== 'function') return 'granted';
+  if (typeof window.DeviceOrientationEvent?.requestPermission !== 'function') return 'granted';
   try { return await DeviceOrientationEvent.requestPermission(); } catch { return 'denied'; }
+}
+// one way to switch the motion stream on, used by every feature (pointer, Horizontal Lock, Privacy Display)
+async function startMotion() {
+  const answer = await askMotion();
+  gyroOn = true; st.motion = 'motion'; lastOrient = 0;
+  wakeLock();
+  return answer;
 }
 // Recalibrate: restart the whole motion pipeline (permission, sensor stream, zero point) – for when the phone stops
 // delivering sensor data or the pointer has drifted. Must run inside a tap (iPhone permission).
@@ -224,11 +236,8 @@ setInterval(() => {
 }, 1000);
 
 async function allowMotion() {
-  let answer = 'granted';
-  answer = await askMotion();
-  gyroOn = true; st.motion = 'motion'; lastOrient = 0;
+  const answer = await startMotion();
   st.posture = st.feature === 'hlock' ? 'upright' : 'pointer';
-  wakeLock();
   if (st.feature !== 'hlock') setTimeout(() => { send({ t: 'btn', name: 'recenter' }); }, 300); // "I'm ready" = this is the centre
   go('06');
   setTimeout(() => { if (!lastOrient) { st.motion = 'touch'; toast(answer === 'granted' ? 'No motion data – using touch controls.' : 'Motion access denied – using touch controls.'); push(); render(); } }, 1500);
@@ -361,11 +370,6 @@ function privacyScreen() {
 }
 const pushPv = () => send({ t: 'ui', pv: st.pv });
 function pvSet(patch) { Object.assign(st.pv, patch); pushPv(); render(); }
-addEventListener('deviceorientation', (e) => {
-  if (!inPv() || e.gamma == null) return;
-  pv.raw = { g: e.gamma, b: e.beta };
-  if (!st.pv.sensor) pvSet({ sensor: true }); // hides the slider fallback
-});
 requestAnimationFrame(function pvLoop(now) {
   if (inPv() && $('#pvroot')) {
     // side tilt (gamma) drives the effect, forward/back only weakly (same maths as the simulator)
@@ -389,7 +393,7 @@ function pvCalibrate() { pvClear(); pvSet({ phase: 'calib', counting: false, cou
 // motion permission (iPhone, newer Chrome) – must run inside a tap. Afterwards: if no sensor data arrives within
 // 1.5 s, the simulator shows a hint with "Enable motion" (and keeps the slider), instead of silently staying static.
 async function pvPermission() {
-  await askMotion();
+  await startMotion(); // same pipeline as Camera / Horizontal Lock
   setTimeout(() => { if (inPv() && !st.pv.sensor) pvSet({ nosensor: true }); }, 1500); // not in pv.timers: step changes must not cancel it
 }
 const PV_ACT = {
