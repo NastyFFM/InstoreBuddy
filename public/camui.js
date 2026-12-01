@@ -65,12 +65,12 @@ export function camHTML(lock) {
     <div class="cam-home"></div></div>`;
 }
 
-// tilt in degrees, clockwise = +. Lock on: the picture turns against the phone, so the horizon stays level for the eye.
-// Lock off: the picture sticks to the screen and tilts with the phone.
+// tilt in degrees, clockwise = +. The screen shows the recording, exactly like the TV's video preview:
+// lock on = level recording (no rotation on the screen), lock off = recording turned by -tilt (horizon tilts).
 export function camApply(root, tilt, lock) {
   const w = root.querySelector('.cam-world');
   if (!w) return;
-  w.style.transform = `translate(${CAM_W / 2 - VF.l}px, ${CAM_H / 2 - VF.t}px) rotate(${lock ? -tilt : 0}deg) scale(${SCENE.k}) translate(${-SCENE.cx}px, ${-SCENE.cy}px)`;
+  w.style.transform = `translate(${CAM_W / 2 - VF.l}px, ${CAM_H / 2 - VF.t}px) rotate(${lock ? 0 : -tilt}deg) scale(${SCENE.k}) translate(${-SCENE.cx}px, ${-SCENE.cy}px)`;
 }
 
 export function camTap(root, x, y) {

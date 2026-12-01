@@ -99,9 +99,9 @@ function compare(withChips) { // moments 02 + 04: same positions, chips added at
     ${txt(314, 101, 270, 22, '#d6d2ff', esc(nw().name), 'sb')}
     ${photo(c.img, 38, 150, 244, 281)}
     ${photo(nw().img, 308, 144, 238, 314)}
-    ${txt(590, 120, 350, 33, '#fff', 'Your new Galaxy<br>could cost up to')} <!-- Marco: always "up to" before the indicative amount -->
+    ${txt(590, 120, 350, 33, '#fff', 'Your new Galaxy<br>could cost')}
     <p class="t sb" style="${at(588, 219, 350)}font-size:82px;line-height:1.2;color:#d6d2ff">${flow.indicative != null ? fmt(flow.indicative) : 'XX€'}</p>
-    <p class="t" style="${at(594, 329, 340)}font-size:19px;line-height:1.2;color:#e0e1ed">(when you trade in your current phone)</p>
+    <p class="t" style="${at(594, 329, 340)}font-size:19px;line-height:1.2;color:#e0e1ed">${flow.tradeInEst != null ? `(with up to ${fmt(flow.tradeInEst)} trade-in for your current phone)` : '(when you trade in your current phone)'}</p>
     <p class="t" style="${at(594, 412, 340)}font-size:13px;line-height:1.2;color:#b9bdcf">Indicative price only. Confirm storage, condition and eligibility on your phone for your personal offer.</p>
     ${withChips
       ? ['Display', 'Camera', 'Battery', 'Galaxy AI', 'More'].map((n, i) => `<p class="chip" style="left:${36 + i * 128}px">${n}</p>`).join('') + txt(704, 490, 222, 14, '#b9bdcf', 'Choose on your phone →')

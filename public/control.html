@@ -151,7 +151,7 @@ function push() {
   const n = NEW[st.newKey];
   send({ t: 'flow', step: st.step, feature: st.feature, zoom: st.zoom, motion: st.motion, newKey: st.newKey, hlock: st.hlock,
     cur: st.cur && { name: st.cur.name, year: st.cur.year, img: st.cur.img, inch: st.cur.inch, hz: st.cur.hz, mp: st.cur.mp, mah: st.cur.mah },
-    indicative: st.cur ? Math.max(0, n.price - value(st.cur)) : null, guidance: st.ai ? FEATURES[st.feature].a : null });
+    indicative: st.cur ? Math.max(0, n.price - value(st.cur)) : null, tradeInEst: st.cur ? value(st.cur) : null, guidance: st.ai ? FEATURES[st.feature].a : null });
 }
 // After a screen change taps are ignored briefly: CTAs sit in the same spot on every screen, so a double tap
 // (or a ghost click) on "Yes, compare" would otherwise hit "Receive your offer" on 04 and skip the remote.
