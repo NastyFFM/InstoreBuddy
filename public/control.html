@@ -111,7 +111,7 @@
 <script type="module">
 import { sig, collect, matchIPhone, androidName } from './detect.js';
 import { NEW, NEW_ORDER, CATALOG, POPULAR, find, adHoc, value, fmt, FEATURES, FEATURE_ORDER, FREE_ANSWER } from './flow-data.js';
-import { CAM_W, CAM_H, CAM_CSS, camHTML, camApply, rollOf, syncVideos, clock } from './camui.js';
+import { CAM_W, CAM_H, CAM_CSS, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
   body.camera, body.camera #app { background:#000; }
   .camwrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
@@ -433,7 +433,7 @@ document.addEventListener('click', (e) => {
 // DEBUG (developer only, remove later): switch phone + TV to the old demo (device check, mirror, 3D compare)
 $('#debug').onclick = () => { send({ t: 'btn', name: 'debug' }); setTimeout(() => { location.href = '/legacy-control?auto&s=' + encodeURIComponent(session); }, 150); };
 
-if (session) { connect(); render(); detect(); } else { st.step = 'nosession'; render(); }
+if (session) { connect(); render(); detect(); preloadScene(() => { if (inCam()) render(); }); } // clip buffers during detection else { st.step = 'nosession'; render(); }
 </script>
 </body>
 </html>

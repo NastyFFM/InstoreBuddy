@@ -52,6 +52,10 @@ export const CAM_CSS = `
 .cam-modes { position:absolute; left:0; right:0; top:654px; display:flex; justify-content:center; gap:20px; font-size:12px; font-weight:600; color:rgba(255,255,255,.65); letter-spacing:.02em; }
 .cam-modes b { color:#fff; }
 .cam-home { position:absolute; left:50%; bottom:9px; width:110px; height:4px; margin-left:-55px; border-radius:2px; background:rgba(255,255,255,.8); }
+.load { display:flex; flex-direction:column; align-items:center; gap:10px; padding:16px 22px; border-radius:16px; background:rgba(10,11,16,.82); color:#fff; font:600 13px Inter, system-ui, sans-serif; }
+.load b { display:block; width:200px; height:6px; border-radius:3px; background:rgba(255,255,255,.2); overflow:hidden; }
+.load i { display:block; height:100%; width:0; border-radius:3px; background:#ffc93c; transition:width .15s; }
+.cam .load { position:absolute; left:50%; top:46%; transform:translate(-50%, -50%); z-index:5; }
 .cam-tap { position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; background:rgba(255,255,255,.5); pointer-events:none; animation:camtap .55s ease-out forwards; z-index:9; }
 @keyframes camtap { from { transform:scale(.3); opacity:1; } to { transform:scale(1.5); opacity:0; } }
 `;
@@ -72,7 +76,7 @@ export function camHTML(lock) {
       <div class="cam-zoom"><span>0.6</span><span class="sel">1×</span><span>2</span></div></div>
     <div class="cam-ctrl"><div class="cam-thumb"></div><div class="cam-rec"><i></i></div><div class="cam-flip">${svg(FLIP)}</div></div>
     <div class="cam-modes"><span>NIGHT</span><span>PHOTO</span><b>VIDEO</b><span>PRO VIDEO</span><span>MORE</span></div>
-    <div class="cam-home"></div></div>`;
+    <div class="cam-home"></div>${loadingHTML()}</div>`;
 }
 
 // tilt in degrees, clockwise = +. The screen shows the recording, exactly like the TV's video preview:
@@ -83,8 +87,45 @@ export function camApply(root, tilt, lock) {
   w.style.transform = `translate(${CAM_W / 2 - VF.l}px, ${CAM_H / 2 - VF.t}px) rotate(${lock ? 0 : -tilt}deg) scale(${SCENE.k}) translate(${-SCENE.cx}px, ${-SCENE.cy}px)`;
 }
 
+// The clip is downloaded once into memory (blob URL) as soon as a page opens; every <video> then plays that copy,
+// so switching lock on/off or re-rendering never loads it again. Until then: poster + loading bar.
+export const media = { url: null, p: 0, started: false, subs: [] };
+export function preloadScene(onReady) {
+  if (onReady) media.subs.push(onReady);
+  if (media.started) return;
+  media.started = true;
+  (async () => {
+    try {
+      const res = await fetch(SCENE.video);
+      if (!res.ok || !res.body) throw new Error(res.status);
+      const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), parts = [];
+      for (let got = 0; ;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        media.p = total ? got / total : 0;
+        paintLoading();
+      }
+      media.url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+    } catch { media.url = SCENE.video; } // fallback: let the browser stream it
+    media.p = 1;
+    paintLoading();
+    for (const f of media.subs) f();
+  })();
+}
+const pct = () => Math.round(media.p * 100);
+export const loadingHTML = () => media.url ? '' : `<div class="load"><span>Loading video … ${pct()} %</span><b><i style="width:${pct()}%"></i></b></div>`;
+function paintLoading() { // update every bar in place (no re-render while bytes arrive)
+  for (const el of document.querySelectorAll('.load')) {
+    el.querySelector('i').style.width = pct() + '%';
+    el.querySelector('span').textContent = `Loading video … ${pct()} %`;
+  }
+}
+
 // one <video> per place the scene shows (muted, looping); they all follow one clock so phone and TV run in step
-export const sceneVideo = () => `<video class="scene-v" src="${SCENE.video}" poster="${SCENE.poster}" muted loop playsinline autoplay preload="auto"></video>`;
+export const sceneVideo = () => media.url
+  ? `<video class="scene-v" src="${media.url}" poster="${SCENE.poster}" muted loop playsinline autoplay preload="auto"></video>`
+  : `<img class="scene-v" src="${SCENE.poster}" alt="">`;
 export const clock = { t0: performance.now() }; // scene time = (now - t0) mod duration
 export function sceneTime(dur) { return dur ? (((performance.now() - clock.t0) / 1000) % dur + dur) % dur : 0; }
 export function syncVideos(root = document) {

@@ -57,7 +57,7 @@
 
 <script type="module">
 import { NEW, FEATURES, fmt, age } from './flow-data.js';
-import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap, sceneVideo, syncVideos, clock } from './camui.js';
+import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap, sceneVideo, syncVideos, clock, preloadScene, loadingHTML } from './camui.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}</style>`);
 
 const $ = (s) => document.querySelector(s);
@@ -165,7 +165,8 @@ function hlock() {
     <p class="t sb" style="${at(760, 80, 180)}font-size:12px;letter-spacing:.06em;color:#fff"><span class="rec"></span>YOUR VIDEO <span id="hlTime" style="color:#d6d2ff;margin-left:6px">00:00</span></p>
     <div id="hlRec" style="${at(760, 104, HLX.PW, HLX.PH)}"><div id="hlRecWorld" class="hlw" style="${worldAt(0, 0)};transform-origin:0 0">${sceneVideo()}</div></div>
     ${txt(760, 434, 190, 15, on ? '#9be3c2' : '#ffb4a8', on ? '✓ Horizon stays level' : '✕ Horizon tilts', 'sb')}
-    <p class="foot">Rotate your phone like a steering wheel  •  Simulated video  •  Galaxy S26 Super Steady video</p>`;
+    <p class="foot">Rotate your phone like a steering wheel  •  Simulated video  •  Galaxy S26 Super Steady video</p>
+    ${loadingHTML() ? `<div style="${at(380, 236, 240)}display:flex;justify-content:center;z-index:9">${loadingHTML()}</div>` : ''}`;
 }
 function hlApply() { // every frame: ease towards the phone's roll, turn the phone, its camera UI and the recording
   const ph = $('#hlPhone');
@@ -178,6 +179,8 @@ function hlApply() { // every frame: ease towards the phone's roll, turn the pho
   const sec = Math.floor((performance.now() - hlSince) / 1000);
   $('#hlTime').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
+// buffer the clip right away (TV idles long before anyone picks Horizontal Lock); swap poster → video when ready
+preloadScene(() => { if ($('#hlPhone')) render(); });
 function hlOrient(m) { if (Number.isFinite(m.roll)) hlTarget = m.roll; }
 setInterval(() => { if ($('#hlPhone')) syncVideos(); }, 300); // all scene videos follow the clock (set by the phone)
 requestAnimationFrame(function loop() { if (flow?.step === '06' && flow.feature === 'hlock') hlApply(); requestAnimationFrame(loop); }); // first frame: after `flow` is declared
