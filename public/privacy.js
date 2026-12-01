@@ -28,7 +28,7 @@ export const PV_CSS = `
 .pv { position:relative; width:${PV_W}px; height:${PV_H}px; display:flex; flex-direction:column; background:#000; color:#fff; overflow:hidden;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --acc:#3e91ff; --mut:#9aa0aa; user-select:none; }
 .pv * { box-sizing:border-box; margin:0; padding:0; }
-:where(.pv) button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; }
+:where(.pv) button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; text-align:center; } /* the phone page sets text-align:left on all buttons */
 .pv .screen { position:relative; flex:1; overflow:hidden; background:#f4f4f7; color:#111; }
 .pv [data-shield] { position:relative; }
 .pv [data-shield]::after { content:""; position:absolute; inset:0; background:#000; opacity:var(--dim, 0); border-radius:inherit; pointer-events:none; z-index:5; }
