@@ -146,7 +146,10 @@ function push() {
     cur: st.cur && { name: st.cur.name, year: st.cur.year, img: st.cur.img, inch: st.cur.inch, hz: st.cur.hz, mp: st.cur.mp, mah: st.cur.mah },
     indicative: st.cur ? Math.max(0, n.price - value(st.cur)) : null, guidance: st.ai ? FEATURES[st.feature].a : null });
 }
-function go(step) { st.step = step; window.scrollTo(0, 0); push(); render(); }
+// After a screen change taps are ignored briefly: CTAs sit in the same spot on every screen, so a double tap
+// (or a ghost click) on "Yes, compare" would otherwise hit "Receive your offer" on 04 and skip the remote.
+let stepAt = 0;
+function go(step) { st.step = step; stepAt = performance.now(); window.scrollTo(0, 0); push(); render(); }
 
 // ---- detection → 02 (found) or 03 (choose)
 async function detect() {
@@ -368,7 +371,10 @@ const ACT = {
 };
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
-  if (el && ACT[el.dataset.act]) { e.preventDefault(); ACT[el.dataset.act](el); }
+  if (!el || !ACT[el.dataset.act]) return;
+  e.preventDefault();
+  if (performance.now() - stepAt < 600) return; // tap guard, see go()
+  ACT[el.dataset.act](el);
 });
 
 // DEBUG (developer only, remove later): switch phone + TV to the old demo (device check, mirror, 3D compare)
