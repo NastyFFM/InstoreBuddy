@@ -142,6 +142,7 @@ function measureHz() {
       res(Math.round(1000 / d[d.length >> 1]));
     };
     requestAnimationFrame(f);
+    setTimeout(() => res(null), 2000); // rAF pauses in background tabs / low-power mode – never block the check
   });
 }
 
