@@ -196,10 +196,18 @@ addEventListener('deviceorientation', (e) => {
   lastOrient = now;
   send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o: screen.orientation?.angle ?? 0 });
 });
+// Motion permission: only iPhone/iPad Safari needs (and allows) an explicit request. Newer Chrome also exposes
+// requestPermission, but asking there repeatedly makes Chrome block motion sensors for the whole site – on Android
+// the sensors work without asking, so we never call it there.
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function askMotion() {
+  if (!APPLE || typeof window.DeviceOrientationEvent?.requestPermission !== 'function') return 'granted';
+  try { return await DeviceOrientationEvent.requestPermission(); } catch { return 'denied'; }
+}
 // Recalibrate: restart the whole motion pipeline (permission, sensor stream, zero point) – for when the phone stops
 // delivering sensor data or the pointer has drifted. Must run inside a tap (iPhone permission).
 async function recalibrate() {
-  try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  await askMotion();
   gyroOn = true; st.motion = 'motion'; lastOrient = 0; stallWarned = false;
   st.posture = inCam() ? 'upright' : 'pointer'; // recalibrated for the posture of the current feature
   send({ t: 'btn', name: 'recenter' });
@@ -217,7 +225,7 @@ setInterval(() => {
 
 async function allowMotion() {
   let answer = 'granted';
-  try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') answer = await DeviceOrientationEvent.requestPermission(); } catch {}
+  answer = await askMotion();
   gyroOn = true; st.motion = 'motion'; lastOrient = 0;
   st.posture = st.feature === 'hlock' ? 'upright' : 'pointer';
   wakeLock();
@@ -381,7 +389,7 @@ function pvCalibrate() { pvClear(); pvSet({ phase: 'calib', counting: false, cou
 // motion permission (iPhone, newer Chrome) – must run inside a tap. Afterwards: if no sensor data arrives within
 // 1.5 s, the simulator shows a hint with "Enable motion" (and keeps the slider), instead of silently staying static.
 async function pvPermission() {
-  try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  await askMotion();
   setTimeout(() => { if (inPv() && !st.pv.sensor) pvSet({ nosensor: true }); }, 1500); // not in pv.timers: step changes must not cancel it
 }
 const PV_ACT = {

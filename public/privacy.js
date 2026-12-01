@@ -140,7 +140,7 @@ export function pvHTML(s) {
 
 // shown when the phone delivers no motion data (permission denied / not asked yet): retry button + slider fallback
 const noSensor = (s) => s.nosensor && !s.sensor
-  ? '<div class="nosensor"><span>No motion data – allow motion access, or use the slider.</span><button data-pv="motion">Enable motion</button></div>' : '';
+  ? '<div class="nosensor"><span>No motion data – allow “Motion sensors” for this site (icon left of the address), or use the slider.</span><button data-pv="motion">Try again</button></div>' : '';
 
 // every frame: shield opacity from the angle, angle readout + meter (same on phone and TV)
 export function pvApply(root, angle, s) {
