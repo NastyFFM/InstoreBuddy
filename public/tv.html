@@ -38,6 +38,15 @@
     .halo { animation:breathe 3s ease-in-out infinite; } @keyframes breathe { 50% { transform:scale(1.05); opacity:.8; } }
     .fade { animation:fade .5s ease both; } @keyframes fade { from { opacity:0; } }
   }
+  /* Horizontal Lock simulation */
+  .hlw { background:url(/assets/skateboard.jpg) 0 0 / 100% 100% no-repeat; }
+  #hlPhone { background:#0b0c10; border:1px solid #3a3f50; box-shadow:0 18px 50px rgba(0,0,0,.55); }
+  #hlScreen { position:absolute; overflow:hidden; background:#000; }
+  #hlScreen > div, #hlRec > div { position:absolute; }
+  #hlCrop { position:absolute; border:2px solid #d6d2ff; border-radius:4px; box-shadow:0 0 0 2000px rgba(5,6,12,.62); }
+  #hlRec { overflow:hidden; border-radius:14px; border:2px solid rgba(255,255,255,.85); background:#000; box-shadow:0 18px 50px rgba(0,0,0,.5); }
+  .rec { display:inline-block; width:9px; height:9px; border-radius:50%; background:#ff4d4d; margin-right:6px; animation:blink 1s steps(2) infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
   #status { position:fixed; right:12px; bottom:8px; font-size:12px; color:#626675; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -135,6 +144,55 @@ function live() { // moment 06: old left, new right; pointer + hotspots on the n
     <img id="pointer" src="${F}pointer.svg" style="left:${ptr.x}px;top:${ptr.y}px" alt="">
     <p class="foot">${focus ? `${esc(focus.label)} selected  •  Point to another area to explore  •  ` : ''}Illustrative device specifications</p>`;
 }
+// Horizontal Lock: the photo is the world; the virtual phone (rotated by the visitor's phone) is a window onto it.
+// Without the lock the recording turns with the phone (horizon tilts); with it the recording is a level crop.
+const HL = { px: 500, py: 305, sw: 170, sh: 340, bez: 9, PW: 160, PH: 284, ar: 2400 / 1339 };
+// photo slightly larger than the stage and shifted so the skater (x ≈ 47 % of the photo) sits behind the phone
+HL.DH = 600; HL.DW = HL.DH * HL.ar; HL.ox = Math.min(0, Math.max(960 - HL.DW, HL.px - 0.47 * HL.DW)); HL.oy = (540 - HL.DH) / 2;
+// level 9:16 frame that still fits inside the turned screen at ±45° (sized for a full 360° it gets too small to read)
+HL.cw = HL.sw * Math.SQRT2 / (1 + 16 / 9); HL.ch = HL.cw * 16 / 9;
+let hlTilt = 0, hlTarget = 0, hlZero = null, hlRaw = 0, hlSince = 0;
+function hlock() {
+  const on = !!flow.hlock, w = `width:${HL.DW}px;height:${HL.DH}px`;
+  return `<div class="hlw" style="${at(HL.ox, HL.oy)}${w};filter:brightness(.42) saturate(.8)"></div>
+    <div style="${at(0, 0, 960, 540)}background:linear-gradient(90deg, rgba(9,10,16,.85) 0%, rgba(9,10,16,0) 45%)"></div>
+    ${head(`Horizontal Lock · ${on ? 'On' : 'Off'}`)}
+    ${txt(46, 84, 300, 30, '#fff', on ? 'With<br>Horizontal Lock.' : 'Without<br>Horizontal Lock.', 'sb')}
+    ${txt(48, 168, 250, 16, '#d7d8e5', on ? 'Turn your phone – the horizon in your video stays level.' : 'Turn your phone and watch your video tilt.')}
+    <div id="hlPhone" style="${at(HL.px - HL.sw / 2 - HL.bez, HL.py - HL.sh / 2 - HL.bez, HL.sw + 2 * HL.bez, HL.sh + 2 * HL.bez)}border-radius:24px">
+      <div id="hlScreen" style="${at(HL.bez, HL.bez, HL.sw, HL.sh)}border-radius:17px">
+        <div id="hlWin" class="hlw" style="${at(HL.ox - (HL.px - HL.sw / 2), HL.oy - (HL.py - HL.sh / 2))}${w};transform-origin:${HL.px - HL.ox}px ${HL.py - HL.oy}px">
+          ${on ? `<div id="hlCrop" style="${at(HL.px - HL.ox - HL.cw / 2, HL.py - HL.oy - HL.ch / 2, HL.cw, HL.ch)}"></div>` : ''}</div></div></div>
+    <p class="t sb" style="${at(740, 90, 180)}font-size:12px;letter-spacing:.06em;color:#fff"><span class="rec"></span>YOUR VIDEO <span id="hlTime" style="color:#d6d2ff;margin-left:6px">00:00</span></p>
+    <div id="hlRec" style="${at(740, 116, HL.PW, HL.PH)}"><div id="hlRecWorld" class="hlw" style="${at(0, 0)}${w};transform-origin:0 0"></div></div>
+    ${txt(740, 412, 200, 15, on ? '#9be3c2' : '#ffb4a8', on ? '✓ Horizon stays level' : '✕ Horizon tilts', 'sb')}
+    <p class="foot">Rotate your phone like a steering wheel  •  Simulated with a still image  •  Galaxy S26 Super Steady video</p>`;
+}
+function hlApply() { // every frame: ease towards the phone's tilt and move phone, window and recording
+  const ph = $('#hlPhone');
+  if (!ph) return;
+  hlTilt += (hlTarget - hlTilt) * 0.2;
+  const t = hlTilt, on = !!flow.hlock, cx = HL.px - HL.ox, cy = HL.py - HL.oy;
+  ph.style.transform = `rotate(${t}deg)`;
+  $('#hlWin').style.transform = `rotate(${-t}deg)`;
+  $('#hlRecWorld').style.transform = on
+    ? `translate(${HL.PW / 2}px, ${HL.PH / 2}px) scale(${HL.PW / HL.cw}) translate(${-cx}px, ${-cy}px)`
+    : `translate(${HL.PW / 2}px, ${HL.PH / 2}px) rotate(${-t}deg) scale(${HL.PW / HL.sw}) translate(${-cx}px, ${-cy}px)`;
+  const sec = Math.floor((performance.now() - hlSince) / 1000);
+  $('#hlTime').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+}
+// phone roll in the screen plane from deviceorientation: world "up" seen in device coordinates (clockwise = +)
+function hlOrient(m) {
+  if (Number.isFinite(m.roll)) { hlTarget = m.roll; return; }
+  if (![m.b, m.g].every(Number.isFinite)) return;
+  const D2R = Math.PI / 180, ux = -Math.cos(m.b * D2R) * Math.sin(m.g * D2R), uy = Math.sin(m.b * D2R);
+  if (Math.hypot(ux, uy) < 0.25) return; // phone lies flat: roll undefined, keep the last angle
+  hlRaw = -Math.atan2(ux, uy) / D2R;
+  if (hlZero === null) hlZero = hlRaw;
+  hlTarget = ((hlRaw - hlZero + 540) % 360) - 180;
+}
+requestAnimationFrame(function loop() { if (flow?.step === '06' && flow.feature === 'hlock') hlApply(); requestAnimationFrame(loop); }); // first frame: after `flow` is declared
+
 function aiGuide() {
   const f = FEATURES[flow.feature], g = flow.guidance || f.a;
   return `${head(`${f.label} · AI guide`)}
@@ -182,7 +240,7 @@ function render() {
   const s = phone && flow ? flow.step : 'idle';
   $('#stage').innerHTML =
     s === '02' && flow.cur ? compare(false) : s === '04' && flow.cur ? compare(true) : s === '03' ? find()
-    : s === '05' ? calibrate() : s === '06' ? live() : s === '07' ? aiGuide()
+    : s === '05' ? calibrate() : s === '06' ? (flow.feature === 'hlock' ? hlock() : live()) : s === '07' ? aiGuide()
     : PRIVATE_SUB[s] ? privateOffer(PRIVATE_SUB[s]) : s === '11' ? reveal() : s === '12' ? offerReady() : s === '13' ? nextStep()
     : idle();
   applyDevice();
@@ -194,6 +252,7 @@ const D = 40, ptr = { x: 784, y: 323 }; // degrees of yaw/pitch that cover the w
 let focused = null, zero = null, last = null;
 function onOrient(m) {
   if (flow?.step !== '06') return;
+  if (flow.feature === 'hlock') return hlOrient(m);
   if (m.pad) { ptr.x = 785 + m.pad[0] * 170; ptr.y = 323 + m.pad[1] * 170; }
   else if ([m.a, m.b, m.g].every(Number.isFinite)) {
     last = m;
@@ -248,10 +307,11 @@ function handle(m) {
   }
   else if (m.t === 'flow') {
     if (m.step === '14') return freshSession();
-    if (m.step !== flow?.step) { zero = null; last = null; focused = null; }
+    if (m.step !== flow?.step || m.feature !== flow?.feature || m.hlock !== flow?.hlock) hlSince = performance.now(); // recording restarts
+    if (m.step !== flow?.step) { zero = null; last = null; focused = null; hlZero = null; hlTarget = 0; }
     flow = m;
   }
-  else if (m.t === 'btn' && m.name === 'recenter') { zero = last; ptr.x = 785; ptr.y = 323; }
+  else if (m.t === 'btn' && m.name === 'recenter') { zero = last; ptr.x = 785; ptr.y = 323; hlZero = hlRaw; hlTarget = 0; }
   else if (m.t === 'btn' && m.name === 'debug') { location.href = '/legacy-tv'; return; } // DEBUG: old demo (remove later)
   else if (m.t === 'replaced') { replaced = true; $('#status').textContent = 'This TV page is now open in another window.'; }
   render();
