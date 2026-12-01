@@ -217,7 +217,7 @@ async function allowMotion() {
   gyroOn = true; st.motion = 'motion'; lastOrient = 0;
   st.posture = st.feature === 'hlock' ? 'upright' : 'pointer';
   wakeLock();
-  setTimeout(() => { send({ t: 'btn', name: 'recenter' }); }, 300); // "I'm ready" = this is the centre
+  if (st.feature !== 'hlock') setTimeout(() => { send({ t: 'btn', name: 'recenter' }); }, 300); // "I'm ready" = this is the centre
   go('06');
   setTimeout(() => { if (!lastOrient) { st.motion = 'touch'; toast(answer === 'granted' ? 'No motion data – using touch controls.' : 'Motion access denied – using touch controls.'); push(); render(); } }, 1500);
 }
@@ -421,9 +421,10 @@ const ACT = {
   feature: (el) => {
     const f = el.dataset.f;
     st.feature = f; st.zoom = 1; st.hlock = true; hl.target = 0; // hlock: starts with the lock on
-    const ready = st.motion === 'touch' || (st.motion === 'motion' && (f === 'hlock' || st.posture === 'pointer'));
-    if (f === 'hlock' && st.motion === 'motion') st.posture = 'upright';
-    go(ready ? '06' : '05');
+    // Horizontal Lock never needs the calibration screen (absolute roll): ask for motion right in this tap and go.
+    // So 05 only shows for the first pointer feature (Figma moment 05) and when switching from Horizontal Lock.
+    if (f === 'hlock') { if (st.motion !== 'touch') allowMotion(); else go('06'); return; }
+    go(st.motion === 'touch' || (st.motion === 'motion' && st.posture === 'pointer') ? '06' : '05');
   },
   more: () => toast('More features coming soon.'), all: () => go('04'),
   askAi: () => { st.ai = null; go('07'); }, controls: () => go(st.motion ? '06' : '05'),
