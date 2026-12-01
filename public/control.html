@@ -110,15 +110,16 @@
 
 <script type="module">
 import { sig, collect, matchIPhone, androidName } from './detect.js';
-import { NEW, NEW_ORDER, CATALOG, POPULAR, find, adHoc, value, fmt, FEATURES, FEATURE_ORDER, FREE_ANSWER } from './flow-data.js';
+import { NEW, NEW_ORDER, CATALOG, POPULAR, find, adHoc, value, fmt, FEATURES, FEATURE_ORDER, FREE_ANSWER, zoomSpec } from './flow-data.js';
 import { CAM_W, CAM_H, CAM_CSS, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
 import { PV_W, PV_H, PV_CSS, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
+import { ZOOM_CSS, ZMAX, zoomHTML, zoomApply } from './zoomcam.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
   body.camera, body.camera #app { background:#000; }
   .camwrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
   #camroot { width:${CAM_W}px; height:${CAM_H}px; flex:none; transform-origin:50% 50%; }
   #pvroot { width:${PV_W}px; height:${PV_H}px; flex:none; transform-origin:50% 50%; }
-  ${PV_CSS}</style>`);
+  ${PV_CSS}${ZOOM_CSS}</style>`);
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -156,6 +157,7 @@ function push() {
     cur: st.cur && { name: st.cur.name, year: st.cur.year, img: st.cur.img, inch: st.cur.inch, hz: st.cur.hz, mp: st.cur.mp, mah: st.cur.mah },
     indicative: st.cur ? Math.max(0, n.price - value(st.cur)) : null, tradeInEst: st.cur ? value(st.cur) : null, guidance: st.ai ? FEATURES[st.feature].a : null });
   if (st.step === '06' && st.feature === 'privacy') send({ t: 'ui', pv: st.pv }); // Privacy Display: TV mirrors the simulator state
+  if (inZm()) send({ t: 'ui', zm: [+zm.z.toFixed(3), +zm.split.toFixed(3)] });
 }
 // After a screen change taps are ignored briefly: CTAs sit in the same spot on every screen, so a double tap
 // (or a ghost click) on "Yes, compare" would otherwise hit "Receive your offer" on 04 and skip the remote.
@@ -285,7 +287,7 @@ const SCREENS = {
     <ol class="steps"><li><span>1</span> Allow motion access</li><li><span>2</span> Point at the target on the TV</li><li><span>3</span> Tap “I’m ready” to recenter</li></ol>
     <p class="muted" style="margin:30px 11px 0;font-size:14px">You can switch to touch at any time.</p></main>
     ${bottom('Allow motion & I’m ready', 'motion', 'Use touch controls instead', 'touch')}`,
-  '06': () => st.feature === 'privacy' ? privacyScreen() : st.feature === 'hlock' ? hlockScreen() : `${header(pillConn())}<main><h1>${esc(FEATURES[st.feature].label)} controller</h1>
+  '06': () => st.feature === 'privacy' ? privacyScreen() : st.feature === 'hlock' ? hlockScreen() : st.feature === 'zoom' ? zoomScreen() : `${header(pillConn())}<main><h1>${esc(FEATURES[st.feature].label)} controller</h1>
     <p style="text-align:right;margin-top:15px"><button data-act="askAi" style="color:var(--mute);font-weight:500;font-size:12px">Ask AI promoter</button></p>
     <p class="sub" style="margin-top:18px">${esc(curName())}  →  ${esc(nw().name)}</p>
     <div class="toggles"><button class="pill ${st.motion === 'motion' ? 'p-ok' : 'p-chip'}" data-act="motionOn" style="min-width:121px">${st.motion === 'motion' ? 'Motion on' : 'Use motion'}</button>
@@ -377,7 +379,9 @@ requestAnimationFrame(function pvLoop(now) {
     const target = st.pv.sensor ? Math.sign(dg || 1) * Math.hypot(dg, db * 0.3) : pv.slider;
     pv.angle += (target - pv.angle) * 0.2;
     pvApply($('#pvroot'), pv.angle, st.pv);
-    if (now - pv.sentAt > 30 && Math.abs(pv.angle - (pv.sent ?? 1e9)) > 0.1) { send({ t: 'orient', y: +pv.angle.toFixed(2) }); pv.sent = pv.angle; pv.sentAt = now; }
+    // y: viewing angle (drives the dimming), ry: the phone's own turn around its Y axis (the TV phone copies it 1:1)
+    const ry = st.pv.sensor ? dg : pv.slider;
+    if (now - pv.sentAt > 30 && Math.abs(pv.angle - (pv.sent ?? 1e9)) + Math.abs(ry - (pv.sentRy ?? 1e9)) > 0.1) { send({ t: 'orient', y: +pv.angle.toFixed(2), ry: +ry.toFixed(2) }); pv.sent = pv.angle; pv.sentRy = ry; pv.sentAt = now; }
   }
   requestAnimationFrame(pvLoop);
 });
@@ -442,7 +446,7 @@ requestAnimationFrame(function camLoop(now) {
   }
   requestAnimationFrame(camLoop);
 });
-addEventListener('resize', () => { if (inCam() || inPv()) render(); });
+addEventListener('resize', () => { if (inCam() || inPv() || inZm()) render(); });
 // the phone's clock leads: its video keeps running locally, the TV follows the time we send (~ network delay)
 setInterval(() => { if (!inCam()) return; syncVideos(); send({ t: 'ui', vt: +(((performance.now() - clock.t0) / 1000)).toFixed(3) }); }, 1000);
 // taps on the camera UI: shown on the TV too (design coordinates), lock toggle + exit; touch fallback = drag to rotate
@@ -464,6 +468,54 @@ function wireCam() {
   };
 }
 
+// Space Zoom: pinch (2 fingers) zooms, the line splits S26 Ultra (left) / your phone (right); presets jump.
+// The phone eases towards the target zoom and streams {z, split} to the TV, which shows the same camera UI.
+const zm = { z: 1, t: 1, split: 0.5, pts: new Map(), pinch: null, line: false, sent: '', sentAt: 0 };
+const inZm = () => st.step === '06' && st.feature === 'zoom';
+const curSpec = () => zoomSpec(st.cur);
+const clampZ = (z) => Math.max(1, Math.min(ZMAX, z));
+function zoomScreen() {
+  const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
+  return `<div class="camwrap"><div id="zmroot" style="width:${CAM_W}px;height:${CAM_H}px;flex:none;transform:scale(${s})">${zoomHTML(esc(curName()), curSpec())}</div></div>`;
+}
+requestAnimationFrame(function zmLoop(now) {
+  if (inZm() && $('#zmroot')) {
+    zm.z = Math.abs(zm.t - zm.z) < 0.002 ? zm.t : zm.z * (zm.t / zm.z) ** 0.25; // ease in log space (1→100 feels even)
+    zoomApply($('#zmroot'), zm.z, zm.split, curSpec());
+    const key = `${zm.z.toFixed(3)} ${zm.split.toFixed(3)}`;
+    if (now - zm.sentAt > 30 && key !== zm.sent) { send({ t: 'ui', zm: [+zm.z.toFixed(3), +zm.split.toFixed(3)] }); zm.sent = key; zm.sentAt = now; }
+  }
+  requestAnimationFrame(zmLoop);
+});
+function wireZoom() {
+  const root = $('#zmroot'), s = root.getBoundingClientRect().width / CAM_W;
+  const pt = (e) => { const r = root.getBoundingClientRect(); return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
+  const dist = () => { const [a, b] = [...zm.pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  root.onpointerdown = (e) => {
+    const p = pt(e);
+    send({ t: 'ui', tap: p.map(Math.round) });
+    if (!e.target.closest('[data-zm=vf]') || e.target.closest('button')) return;
+    try { root.setPointerCapture(e.pointerId); } catch {}
+    zm.pts.set(e.pointerId, p);
+    if (zm.pts.size === 2) { zm.line = false; zm.pinch = { d: dist(), z: zm.t }; }
+    else if (zm.pts.size === 1) zm.line = Math.abs(p[0] - zm.split * CAM_W) < 44; // grab the line (wide hit zone)
+  };
+  root.onpointermove = (e) => {
+    if (!zm.pts.has(e.pointerId)) return;
+    const p = pt(e);
+    zm.pts.set(e.pointerId, p);
+    if (zm.pinch && zm.pts.size === 2) zm.t = zm.z = clampZ(zm.pinch.z * dist() / Math.max(10, zm.pinch.d));
+    else if (zm.line) zm.split = Math.max(0.06, Math.min(0.94, p[0] / CAM_W));
+  };
+  root.onpointerup = root.onpointercancel = (e) => { zm.pts.delete(e.pointerId); if (zm.pts.size < 2) zm.pinch = null; if (!zm.pts.size) zm.line = false; };
+  root.onwheel = (e) => { e.preventDefault(); zm.t = zm.z = clampZ(zm.t * Math.exp(-e.deltaY * 0.002)); }; // laptop testing
+  root.onclick = (e) => {
+    const b = e.target.closest('[data-zp],[data-cam]');
+    if (b?.dataset.zp) zm.t = +b.dataset.zp;
+    if (b?.dataset.cam === 'exit') go('04');
+  };
+}
+
 // the redemption QR carries the code for the promoter (promoter page = phase 2)
 function qrSvg(code) {
   const qr = qrcode(0, 'M');
@@ -476,14 +528,14 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 
 function render() {
   document.body.classList.toggle('dark', st.step === '11');
-  document.body.classList.toggle('camera', inCam() || inPv());
+  document.body.classList.toggle('camera', inCam() || inPv() || inZm());
   $('#app').innerHTML = SCREENS[st.step]();
   $('#debug').hidden = !session || dead;
   if (st.step === '03') {
     const q = $('#q');
     q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   }
-  if (st.step === '06') { if (inPv()) wirePv(); else if (inCam()) wireCam(); else wirePad(); }
+  if (st.step === '06') { if (inPv()) wirePv(); else if (inCam()) wireCam(); else if (inZm()) wireZoom(); else wirePad(); }
   if (st.step === '07') $('#askForm').onsubmit = (e) => { e.preventDefault(); const v = $('#askIn').value.trim(); if (!v) return; st.ai = { q: v, a: FREE_ANSWER }; render(); };
 }
 
@@ -515,6 +567,7 @@ const ACT = {
     // So 05 only shows for the first pointer feature (Figma moment 05) and when switching from Horizontal Lock.
     if (f === 'hlock') { if (st.motion !== 'touch') allowMotion(); else go('06'); return; }
     // Privacy Display brings its own intro + calibration (phone held upright like for reading)
+    if (f === 'zoom') { zm.z = zm.t = 1; zm.split = 0.5; if (st.motion === 'motion') st.posture = 'upright'; go('06'); return; } // touch only, held upright
     if (f === 'privacy') { st.pv = pvInitial(); if (st.motion === 'motion') st.posture = 'upright'; go('06'); pvPermission(); return; } // ask in this tap already
     go(st.motion === 'touch' || (st.motion === 'motion' && st.posture === 'pointer') ? '06' : '05');
   },

@@ -68,12 +68,13 @@
 <button id="fs" aria-label="Fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fullscreen</button>
 
 <script type="module">
-import { NEW, FEATURES, fmt, age } from './flow-data.js';
+import { NEW, FEATURES, fmt, age, zoomSpec } from './flow-data.js';
+import { ZOOM_CSS, ZW, ZH, zoomHTML, zoomApply, zoomSvg, zoomBox, zoomLook, fmtZ } from './zoomcam.js';
 import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap, sceneVideo, syncVideos, clock, preloadScene, loadingHTML } from './camui.js';
 import { PV_W, PV_H, PV_CSS, PV_STEPS, pvInitial, pvHTML, pvApply, pvTap } from './privacy.js';
 import { createPhone3D } from './phone3d.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${PV_CSS}</style>`);
-document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}</style>`);
+document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}${ZOOM_CSS}</style>`);
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[<&]/g, (c) => ({ '<': '&lt;', '&': '&amp;' }[c]));
@@ -204,7 +205,7 @@ requestAnimationFrame(function loop() { if (flow?.step === '06' && flow.feature 
 // Privacy Display: the visitor runs the simulator on the phone; the TV shows the same screen on a 3D Galaxy S26 Ultra
 // that turns around its Y axis with the phone's side tilt – the TV plays "the person next to you".
 const P3 = { l: 455, t: 28, w: 470, h: 452 }; // view of the 3D phone on the stage
-let pvState = pvInitial(), pvAngle = 0, pvTarget = 0;
+let pvState = pvInitial(), pvAngle = 0, pvTarget = 0, pvRy = 0, pvRyTarget = 0;
 function mountP3() { // one WebGL/CSS3D phone for the page; re-attached whenever the stage is re-rendered
   if (!p3) p3 = createPhone3D({ screenW: PV_W, screenH: PV_H, w: P3.w, h: P3.h });
   p3.resize(stageScale);
@@ -237,7 +238,8 @@ function pvUpdate() { // new simulator state from the phone: swap the mirrored s
 requestAnimationFrame(function pvLoop() {
   if ($('#p3') && p3) {
     pvAngle += (pvTarget - pvAngle) * 0.25;
-    p3.phone.rotation.y = (Math.max(-75, Math.min(75, pvAngle)) * Math.PI) / 180;
+    pvRy += (pvRyTarget - pvRy) * 0.5; // follows the visitor's phone around its Y axis 1:1 (light smoothing only)
+    p3.phone.rotation.y = (pvRy * Math.PI) / 180;
     pvApply(p3.screenEl, pvAngle, pvState);
     p3.render();
     const a = Math.round(Math.abs(pvAngle));
@@ -245,6 +247,48 @@ requestAnimationFrame(function pvLoop() {
   }
   requestAnimationFrame(pvLoop);
 });
+
+// Space Zoom: the whole scene in the background (frame = what the S26 Ultra sees), the virtual phone with the same
+// split camera UI as the visitor's phone, and the zoom range of both phones on a log scale.
+const ZP = { l: 384, t: 30, sw: 206, sh: 412, bez: 10 }; // virtual phone screen on the stage
+let zmZ = 1, zmT = 1, zmSplit = 0.5;
+const zLog = (z) => Math.log(z) / Math.log(100); // 1× → 0, 100× → 1
+function zoom() {
+  const c = flow.cur || {}, spec = zoomSpec(c), name = c.name || 'Your phone';
+  const bar = (y, label, max, col) => `<p class="t sb" style="${at(660, y, 260)}font-size:13px;color:#d6d2ff">${esc(label)}</p>
+    <div style="${at(660, y + 22, 260, 10)}border-radius:5px;background:#20232e"></div><div style="${at(660, y + 22, 260 * zLog(max), 10)}border-radius:5px;background:${col}"></div>
+    <p class="t sb" style="${at(660, y + 38, 260)}font-size:22px">up to ${max}×</p>`;
+  return `<div style="${at(0, 0, 960, 540)}filter:brightness(.4) saturate(.8)">${zoomSvg('', [0, 0, ZW, ZH]).replace('<svg ', '<svg style="width:960px;height:540px;display:block" ')}</div>
+    <div id="zmFrame" style="position:absolute;border:2px solid #ffc93c;border-radius:3px;box-shadow:0 0 0 2000px rgba(0,0,0,.25)"></div>
+    <div style="${at(0, 0, 960, 540)}background:linear-gradient(90deg, rgba(9,10,16,.9) 0%, rgba(9,10,16,.2) 38%, rgba(9,10,16,.2) 62%, rgba(9,10,16,.9) 100%)"></div>
+    ${head('Space Zoom · Live')}
+    ${txt(46, 84, 320, 34, '#fff', 'Get closer.<br>See more.', 'sb')}
+    ${txt(48, 180, 300, 16, '#d7d8e5', 'Pinch on your phone to zoom. Drag the line to compare both cameras.')}
+    <p class="t sb" style="${at(48, 270, 300)}font-size:12px;letter-spacing:.08em;color:#9fb4e8">ZOOM</p>
+    <p id="zmBig" class="t sb" style="${at(46, 286, 300)}font-size:64px;line-height:1;color:#ffc93c">1×</p>
+    <p id="zmNote" class="t" style="${at(48, 366, 300)}font-size:15px;color:#d7d8e5"></p>
+    <div style="${at(ZP.l - ZP.bez, ZP.t - ZP.bez, ZP.sw + 2 * ZP.bez, ZP.sh + 2 * ZP.bez)}border-radius:30px;background:#0b0c10;border:1px solid #3a3f50;box-shadow:0 18px 50px rgba(0,0,0,.6)">
+      <div id="zmScreen" style="${at(ZP.bez, ZP.bez, ZP.sw, ZP.sh)}position:absolute;overflow:hidden;border-radius:21px;background:#000"><div style="width:${CAM_W}px;height:${CAM_H}px;transform:scale(${ZP.sw / CAM_W});transform-origin:0 0">${zoomHTML(esc(name), spec)}</div></div></div>
+    ${txt(ZP.l - 40, ZP.t + ZP.sh + 14, 145, 12, '#fff', '◀ Galaxy S26 Ultra', 'sb')}
+    <p class="t sb" style="${at(ZP.l + ZP.sw - 105, ZP.t + ZP.sh + 14, 145)}font-size:12px;text-align:right">${esc(name)} ▶</p>
+    ${bar(150, 'Galaxy S26 Ultra', 100, '#ffc93c')}${bar(250, name, spec.max, '#8f96b8')}
+    <div id="zmMark" style="${at(660, 164, 2, 124)}background:#fff;box-shadow:0 0 6px #fff"></div>
+    <p class="foot">Pinch to zoom  •  Simulated scene  •  Illustrative zoom ranges</p>`;
+}
+function zmApply() {
+  const sc = $('#zmScreen');
+  if (!sc) return;
+  zmZ = Math.abs(zmT - zmZ) < 0.002 ? zmT : zmZ * (zmT / zmZ) ** 0.3;
+  const spec = zoomSpec(flow.cur || {}), a = zoomLook({ opt: 10, max: 100, soft: 0.1 }, zmZ), b = zoomLook(spec, zmZ);
+  zoomApply(sc, zmZ, zmSplit, spec);
+  const [x, y, w, h] = zoomBox(a.z), k = 960 / ZW, f = $('#zmFrame');
+  Object.assign(f.style, { left: x * k + 'px', top: y * k + 'px', width: Math.max(2, w * k) + 'px', height: Math.max(4, h * k) + 'px' });
+  $('#zmBig').textContent = fmtZ(zmZ) + '×';
+  $('#zmNote').textContent = b.capped ? `Your phone stops at ${spec.max}×. The Galaxy S26 Ultra keeps going.`
+    : b.blur > 0.5 ? 'Details on your phone start to blur.' : zmZ < 2 ? 'Zoom in to see the difference.' : 'Both still look sharp – keep zooming.';
+  $('#zmMark').style.left = 660 + 260 * zLog(zmZ) - 1 + 'px';
+}
+requestAnimationFrame(function zmLoop() { if (flow?.step === '06' && flow.feature === 'zoom') zmApply(); requestAnimationFrame(zmLoop); });
 
 function aiGuide() {
   const f = FEATURES[flow.feature], g = flow.guidance || f.a;
@@ -293,30 +337,47 @@ function render() {
   const s = phone && flow ? flow.step : 'idle';
   $('#stage').innerHTML =
     s === '02' && flow.cur ? compare(false) : s === '04' && flow.cur ? compare(true) : s === '03' ? find()
-    : s === '05' ? calibrate() : s === '06' ? (flow.feature === 'hlock' ? hlock() : flow.feature === 'privacy' ? privacy() : live()) : s === '07' ? aiGuide()
+    : s === '05' ? calibrate() : s === '06' ? (flow.feature === 'hlock' ? hlock() : flow.feature === 'privacy' ? privacy() : flow.feature === 'zoom' ? zoom() : live()) : s === '07' ? aiGuide()
     : PRIVATE_SUB[s] ? privateOffer(PRIVATE_SUB[s]) : s === '11' ? reveal() : s === '12' ? offerReady() : s === '13' ? nextStep()
     : idle();
   if ($('#p3')) mountP3(); // Privacy Display: attach the 3D phone to the fresh stage
+  if (recal && $('#pointer')) $('#stage').insertAdjacentHTML('beforeend', calX()); // keep the cross through re-renders
   applyDevice();
 }
 setInterval(() => { if (!(phone && flow)) { ownerIdx = (ownerIdx + 1) % OWNERS.length; render(); } }, 4000); // idle: "Own a Galaxy S2x?"
 
 // ---- moment 06 live control: orientation (or touch pad) moves the pointer, tilt rotates, zoom scales
 const D = 40, ptr = { x: 784, y: 323 }; // degrees of yaw/pitch that cover the whole screen width/height
-let focused = null, zero = null, last = null;
+const AIM = { x: 472, y: 316 }; // centre of the calibration cross (moment 05 target): motion zero point = here
+let focused = null, zero = null, last = null, recal = 0;
 function onOrient(m) {
   if (flow?.step !== '06') return;
   if (flow.feature === 'hlock') return hlOrient(m);
-  if (flow.feature === 'privacy') { if (Number.isFinite(m.y)) pvTarget = m.y; return; }
+  if (flow.feature === 'privacy') { if (Number.isFinite(m.y)) pvTarget = m.y; pvRyTarget = Number.isFinite(m.ry) ? m.ry : pvTarget; return; }
+  if (recal) return; // calibration cross showing: the visitor is still aiming
   if (m.pad) { ptr.x = 785 + m.pad[0] * 170; ptr.y = 323 + m.pad[1] * 170; }
   else if ([m.a, m.b, m.g].every(Number.isFinite)) {
     last = m;
     if (!zero) zero = m;
     const dyaw = ((m.a - zero.a + 540) % 360) - 180; // turning left raises alpha
-    ptr.x = Math.max(10, Math.min(950, 785 - (dyaw / D) * 480));
-    ptr.y = Math.max(10, Math.min(530, 323 - ((m.b - zero.b) / D) * 270));
+    ptr.x = Math.max(10, Math.min(950, AIM.x - (dyaw / D) * 480));
+    ptr.y = Math.max(10, Math.min(530, AIM.y - ((m.b - zero.b) / D) * 270));
   }
   applyDevice();
+}
+// Recenter (I'm ready / Recenter / tap on the circle): show the calibration cross where the 05 target was, give the
+// visitor a moment to aim at it, then the next sample becomes the zero point → the pointer starts on the cross.
+const calX = () => `<div id="calX" style="${at(AIM.x - 86, AIM.y - 86, 172, 172)}z-index:6;pointer-events:none;border-radius:50%;background:radial-gradient(circle, rgba(9,10,16,.92) 62%, rgba(9,10,16,0) 71%)">
+    <img class="halo" src="${F}calib-outer.svg" style="position:absolute;inset:0;width:172px" alt=""><img src="${F}calib-inner.svg" style="${at(30, 30, 112, 112)}position:absolute" alt="">
+    <img src="${F}target-tv.svg" style="${at(57, 57, 58, 58)}position:absolute" alt=""><p class="t sb" style="position:absolute;left:-40px;top:182px;width:252px;text-align:center;font-size:14px">Point your phone here</p></div>`;
+function recenter() {
+  clearTimeout(recal);
+  zero = null; last = null; ptr.x = AIM.x; ptr.y = AIM.y;
+  if (!$('#pointer')) return;
+  $('#calX')?.remove();
+  $('#stage').insertAdjacentHTML('beforeend', calX());
+  applyDevice();
+  recal = setTimeout(() => { recal = 0; zero = null; $('#calX')?.remove(); }, 1500);
 }
 function applyDevice() {
   const p = $('#pointer'), rot = $('#rot'), box = $('#box');
@@ -366,11 +427,13 @@ function handle(m) {
     if (m.step !== flow?.step) { zero = null; last = null; focused = null; hlTarget = 0; }
     flow = m;
   }
-  else if (m.t === 'btn' && m.name === 'recenter') { zero = null; last = null; ptr.x = 785; ptr.y = 323; } // next fresh sample = centre
+  else if (m.t === 'btn' && m.name === 'recenter') return recenter();
   else if (m.t === 'ui') { // mirrored taps on the camera UI + the phone's video clock
     if (m.tap && $('#hlScreen')) camTap($('#hlScreen'), m.tap[0], m.tap[1]);
     if (m.tap && $('#p3') && p3) pvTap(p3.screenEl, m.tap[0], m.tap[1]);
     if (m.pv) { pvState = m.pv; pvUpdate(); }
+    if (m.zm) { zmT = m.zm[0]; zmSplit = m.zm[1]; }
+    if (m.tap && $('#zmScreen')) camTap($('#zmScreen'), m.tap[0], m.tap[1]);
     if (Number.isFinite(m.vt)) clock.t0 = performance.now() - m.vt * 1000;
     return;
   }

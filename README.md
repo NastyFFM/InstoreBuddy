@@ -31,6 +31,7 @@ User-Flow und Design kommen aus Figma („M · Paired UI journey“, 14 Momente,
 - **Horizontal Lock** (Feature-Karte auf 04): Handy zeigt die Samsung-Kamera-UI (`public/camui.js`), das virtuelle Handy auf dem TV dieselbe UI (gleicher Code, Taps werden gespiegelt). Drehen per Bewegungssensor (Touch: im Sucher ziehen). Start mit Lock an (heller, gerader Rahmen in Größe des aufrechten Handys, Aufnahme rechts bleibt gerade), dann Lock aus (Aufnahme kippt). „✕ Features“ führt zurück zu 04.
 
 - **Privacy Display** (Feature-Karte auf 04): Port des PrivacyDisplaySimulator (`public/privacy.js`). Der Besucher spielt den Simulator auf dem Handy durch (Intro, Kalibrierung, 4 Schritte, Ende); der TV zeigt dieselbe Oberfläche auf einem virtuellen Handy, das sich mit der Seitenneigung um die Y-Achse dreht und genauso abdunkelt („what the person next to you sees“). „✕ Features“ führt zurück; danach kalibrieren Zeige-Features neu.
+- **Space Zoom** (Feature-Karte auf 04, `public/zoomcam.js`): Kamera-UI (Foto-Modus) mit geteiltem Sucher – links Galaxy S26 Ultra (bis 100×), rechts das Handy des Besuchers (Zoom-Werte aus `zoomSpec()` in `flow-data.js`, illustrativ): stoppt bei seinem Max-Zoom und wird jenseits des optischen Bereichs unscharf. Pinch zum Zoomen, Linie ziehen zum Vergleichen, Presets 1–100×. Der TV zeigt dieselbe UI auf dem virtuellen Handy, die Szene mit Zoom-Rahmen und die Zoom-Bereiche beider Handys. Szene = Vektorgrafik (bleibt bei 100× scharf).
 
 ### Debug: alte Demo (kommt später raus)
 

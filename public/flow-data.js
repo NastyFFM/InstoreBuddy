@@ -85,6 +85,28 @@ FEATURES.privacy = { label: 'Privacy Display', sub: 'Keep side glances out', tit
   left: () => '–', leftLabel: 'Privacy Display', right: () => 'Built in', q: 'How does Privacy Display work?',
   a: ['Clear from the front, dark from the side.', 'Privacy Display limits what others can see from the side – for the whole screen, only notifications or selected apps.'],
   phoneA: 'Privacy Display limits what others can see from the side. You choose: the whole screen, only notifications or selected apps like banking.\n\nWould you like to try it on your phone?' };
-export const FEATURE_ORDER = ['display', 'camera', 'battery', 'ai', 'hlock', 'privacy'];
+// Space Zoom (Galaxy S26 Ultra, up to 100×): pinch on the phone, split view S26 Ultra vs the visitor's own phone.
+FEATURES.zoom = { label: 'Space Zoom', sub: 'Get closer than ever', title: 'Space Zoom', icon: '/assets/icon-zoom.svg',
+  left: (c) => `${zoomSpec(c).max}×`, leftLabel: 'Max zoom', right: () => '100×', q: 'How far can the Galaxy S26 Ultra zoom?',
+  a: ['Up to 100× Space Zoom.', 'Optical telephoto lenses and AI processing keep details sharp at long range. Results depend on light and distance.'],
+  phoneA: 'The Galaxy S26 Ultra zooms up to 100×. Optical telephoto lenses and AI processing keep details sharp at long range.\n\nWould you like to compare it with your phone?' };
+export const FEATURE_ORDER = ['display', 'camera', 'battery', 'ai', 'hlock', 'privacy', 'zoom'];
+
+// Zoom capability per phone. opt: up to this zoom the picture stays sharp (optical / "optical quality"),
+// max: digital zoom limit, soft: how fast it blurs beyond opt (processing quality).
+// ponytail: ILLUSTRATIVE, derived from the model name; move into the device DB with the other specs.
+export const S26U_ZOOM = { opt: 10, max: 100, soft: 0.1 };
+export function zoomSpec(cur) {
+  const n = cur?.name || '';
+  if (/Galaxy S2\d Ultra/.test(n)) return { opt: 10, max: 100, soft: 0.25 };
+  if (/Galaxy (S2\d|Z Fold)/.test(n)) return { opt: 3, max: 30, soft: 0.7 };
+  if (/Galaxy/.test(n)) return { opt: 2, max: 10, soft: 0.8 };
+  if (/iPhone 17 Pro/.test(n)) return { opt: 8, max: 40, soft: 0.5 };
+  if (/iPhone (15 Pro Max|16 Pro)/.test(n)) return { opt: 5, max: 25, soft: 0.6 };
+  if (/iPhone 1[2-5] Pro/.test(n)) return { opt: 3, max: 15, soft: 0.7 };
+  if (/iPhone (1[5-9]|Air)/.test(n) || /iPhone 14/.test(n)) return { opt: 2, max: 10, soft: 0.8 };
+  if (/iPhone/.test(n)) return { opt: 1, max: 5, soft: 0.9 };
+  return { opt: 2, max: 10, soft: 0.8 };
+}
 
 export const FREE_ANSWER = 'Thanks for your question. In this demo I only answer with approved product content – a store employee is happy to help with anything else.';
