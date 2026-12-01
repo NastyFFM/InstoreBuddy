@@ -1,405 +1,380 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InstoreBuddy – Handy-Check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galaxy upgrade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0e0f12; --card:#1a1c22; --line:#2a2d36; --fg:#f2f3f5; --mute:#9aa0ab; --acc:#5b8cff; --ok:#3ecf8e; --warn:#f5a524; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width:560px; margin:0 auto; padding:24px 16px 64px; }
-  h1 { font-size:28px; margin:8px 0 4px; letter-spacing:-.02em; }
-  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin:28px 0 10px; }
-  p { color:var(--mute); margin:6px 0; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
-  .hero { font-size:24px; font-weight:700; margin:4px 0; }
-  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:var(--line); color:var(--mute); margin-right:6px; }
-  .tag.ok { background:rgba(62,207,142,.15); color:var(--ok); }
-  .tag.warn { background:rgba(245,165,36,.15); color:var(--warn); }
-  button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; background:var(--acc); color:#fff; }
-  button.ghost { background:transparent; border:1px solid var(--line); color:var(--fg); }
-  button.pick { background:var(--card); border:1px solid var(--line); color:var(--fg); text-align:left; display:flex; justify-content:space-between; align-items:center; }
-  button.pick.sel { border-color:var(--ok); }
-  button:disabled { opacity:.5; }
-  select { font:inherit; width:100%; padding:12px; border-radius:12px; background:var(--card); color:var(--fg); border:1px solid var(--line); margin:6px 0; }
-  dl { display:grid; grid-template-columns:minmax(110px,40%) 1fr; gap:6px 12px; margin:0; font-size:14px; }
-  dt { color:var(--mute); }
-  dd { margin:0; word-break:break-word; font-family:ui-monospace, Menlo, monospace; font-size:13px; }
-  .hidden { display:none; }
-  .small { font-size:13px; }
-  html.mirror { scrollbar-width:none; pointer-events:none; }
-  html.mirror::-webkit-scrollbar { display:none; }
-  .tap { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(255,255,255,.45);
-    pointer-events:none; animation:tap .55s ease-out forwards; }
-  @keyframes tap { from { transform:scale(.3); opacity:1; } to { transform:scale(1.5); opacity:0; } }
+  /* tokens from the Figma file (Phone · Private controller) */
+  :root { --bg:#f7f8fc; --ink:#101116; --mute:#626675; --blue:#284ff0; --line:#dde1e9; --sel:#ecf0ff; --chip:#e6ebf5;
+    --okbg:#e6f3ed; --ok:#166854; --bluebg:#e8edff; --warnbg:#fff1d4; --warn:#78591a; --white:#fff; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { background:var(--bg); color:var(--ink); font:400 15px/1.25 Inter, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
+  body.dark { --bg:#11142a; --ink:#fff; --mute:#c3c6de; background:#11142a; }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
+  #app { min-height:100dvh; display:flex; flex-direction:column; max-width:480px; margin:0 auto; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:14px 23px 0; min-height:44px; }
+  header b { font-weight:600; font-size:15px; }
+  .pill { display:inline-flex; align-items:center; height:30px; padding:0 12px; border-radius:15px; font-weight:600; font-size:12px; white-space:nowrap; }
+  header .pill { font-size:10px; min-width:142px; }
+  .p-ok { background:var(--okbg); color:var(--ok); } .p-blue { background:var(--bluebg); color:var(--blue); font-size:11px; }
+  .p-grey { background:#e8ebf0; color:var(--mute); } .p-warn { background:var(--warnbg); color:var(--warn); font-size:11px; }
+  .p-dark { background:#2a3157; color:#e5e6ff; } .p-chip { background:var(--chip); color:var(--ink); } .p-white { background:#fff; color:var(--ink); }
+  main { flex:1; padding:30px 23px 24px; }
+  h1 { font-weight:600; font-size:30px; line-height:1.25; }
+  .sub { color:var(--mute); margin-top:11px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:18px; }
+  .opt { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:70px; padding:12px 17px; margin-top:12px;
+    background:#fff; border:1px solid var(--line); border-radius:16px; }
+  .opt.sel { background:var(--sel); border-color:var(--blue); }
+  .opt b { display:block; font-weight:600; font-size:17px; } .opt small { display:block; color:var(--mute); font-size:12px; margin-top:4px; }
+  .opt .ico { width:24px; height:24px; margin-right:14px; flex:none; }
+  .opt .txt { flex:1; }
+  .feat { display:flex; align-items:center; gap:20px; width:100%; height:78px; padding:0 17px; margin-top:13px; background:#fff; border:1px solid var(--line); border-radius:18px; }
+  .feat img { width:27px; height:27px; } .feat b { display:block; font-weight:600; font-size:18px; } .feat small { color:var(--mute); font-size:13px; }
+  .link { color:var(--blue); font-weight:600; font-size:15px; margin-top:30px; display:block; }
+  .label { font-weight:600; font-size:11px; color:var(--mute); letter-spacing:.02em; }
+  .chips { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .bottom { position:sticky; bottom:0; background:#fff; padding:20px 23px calc(12px + env(safe-area-inset-bottom)); }
+  body.dark .bottom { background:#11142a; }
+  .cta { display:block; width:100%; height:52px; border-radius:26px; background:var(--blue); color:#fff; font-weight:600; font-size:14px; text-align:center; }
+  .cta:disabled { opacity:.45; }
+  body.dark .cta { background:#e0dcff; color:#101116; }
+  .second { display:block; width:100%; margin-top:15px; color:var(--mute); font-weight:500; font-size:13px; text-align:center; }
+  .center { text-align:center; }
+  .muted { color:var(--mute); }
+  /* phone card (02): Figma draws the photo with a simple silhouette on top */
+  .found { position:relative; height:252px; margin-top:42px; border-radius:22px; }
+  .found .photo { position:absolute; left:50%; top:11px; width:82px; height:154px; transform:translateX(-50%); object-fit:contain; background:#000; }
+  .sil { position:absolute; left:50%; top:26px; width:74px; height:137px; transform:translateX(-50%); background:#dfe6e7; border:1px solid #7e8991; border-radius:13px; }
+  .sil::after { content:""; position:absolute; left:9px; top:11px; width:16px; height:42px; background:#56616b; border-radius:7px; }
+  .found b { position:absolute; left:21px; top:184px; font-weight:600; font-size:20px; }
+  .search { display:flex; align-items:center; gap:12px; height:56px; padding:0 15px; margin-top:28px; background:#fff; border:1px solid var(--blue); border-radius:14px; }
+  .search input { flex:1; border:0; outline:0; font:400 16px Inter, sans-serif; background:none; color:var(--ink); }
+  .halo { position:relative; width:184px; height:184px; margin:35px auto 0; }
+  .halo img { position:absolute; inset:0; margin:auto; }
+  ol.steps { list-style:none; padding:0; margin-top:34px; font-weight:500; font-size:17px; line-height:1.25; }
+  ol.steps li span { display:inline-block; width:22px; }
+  .toggles { display:flex; justify-content:space-between; margin-top:28px; }
+  .pad { position:relative; width:242px; height:242px; margin:28px auto 0; touch-action:none; }
+  .pad img { position:absolute; inset:0; margin:auto; pointer-events:none; }
+  .pad .knob { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px; transition:transform .05s; }
+  .zooms { display:flex; gap:8px; margin-top:18px; } .zooms button { flex:1; justify-content:center; }
+  .bubble { margin:36px 0 0 46px; padding:17px 16px; background:var(--blue); color:#fff; border-radius:18px; font-weight:500; font-size:16px; }
+  .answer { margin-top:27px; padding:16px; border-radius:20px; }
+  .answer .who { display:flex; align-items:center; gap:12px; color:var(--blue); font-weight:600; font-size:14px; }
+  .answer p { margin-top:21px; font-size:16px; white-space:pre-line; }
+  .ask { display:flex; align-items:center; height:56px; margin-top:26px; padding:0 17px; background:#fff; border:1px solid var(--line); border-radius:28px; }
+  .ask input { flex:1; border:0; outline:0; font:400 14px Inter, sans-serif; color:var(--ink); background:none; }
+  .privacy { display:flex; align-items:center; gap:13px; height:66px; padding:0 15px; margin-top:43px; background:#eaf2ee; border-radius:14px; color:var(--ok); font-weight:500; font-size:14px; }
+  .review { margin-top:34px; padding:0 17px; }
+  .review div { display:flex; align-items:center; height:54px; border-top:1px solid var(--line); }
+  .review div:first-child { border-top:0; }
+  .review span { width:130px; color:var(--mute); font-size:13px; } .review b { flex:1; font-weight:600; font-size:15px; }
+  .review button { color:var(--blue); font-weight:500; font-size:12px; }
+  .q { font-weight:600; font-size:16px; margin-top:24px; }
+  .yn { display:flex; gap:14px; margin-top:12px; } .yn button { flex:1; height:30px; border-radius:15px; background:#fff; color:var(--mute); font-weight:600; font-size:13px; padding:0 12px; }
+  .yn button.on { background:var(--sel); color:var(--blue); }
+  .reward { position:relative; width:260px; height:260px; margin:32px auto 0; }
+  .reward > img { position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); }
+  .reward .spark { position:absolute; left:50%; top:39px; transform:translateX(-50%); }
+  .reward .val { position:absolute; left:0; right:0; top:103px; text-align:center; font-weight:600; font-size:66px; }
+  .reward .what { position:absolute; left:0; right:0; top:189px; text-align:center; color:#d5d9f3; font-size:14px; }
+  @media (prefers-reduced-motion: no-preference) { .reward { animation:pop .9s cubic-bezier(.2,1.4,.4,1) both; } }
+  @keyframes pop { from { transform:scale(.6); opacity:0; } }
+  .price { margin-top:21px; padding:19px; border-radius:20px; }
+  .price div { display:flex; justify-content:space-between; align-items:baseline; }
+  .price div + div { margin-top:26px; }
+  .price span { color:var(--mute); font-size:15px; } .price b { font-weight:600; font-size:20px; }
+  .price hr { border:0; border-top:1px solid var(--line); margin:20px 0; }
+  .price .total { font-weight:600; font-size:43px; margin-top:6px; }
+  .ticket { margin-top:25px; padding:21px; border-radius:22px; }
+  .ticket .amt { font-weight:600; font-size:39px; margin-top:10px; }
+  .ticket .qr { width:118px; height:118px; margin:24px auto 0; } .ticket .qr svg { width:100%; height:100%; display:block; }
+  .ticket .code { text-align:center; font-weight:600; font-size:22px; margin-top:18px; letter-spacing:.02em; }
+  .done { position:relative; width:104px; height:104px; margin:28px auto 0; } .done img { position:absolute; inset:0; margin:auto; }
+  .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:#101116; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; }
+  .spin { width:38px; height:38px; margin:40px auto 0; border:3px solid var(--line); border-top-color:var(--blue); border-radius:50%; animation:spin 1s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  /* DEBUG (developer only, remove later) */
+  #debug { position:fixed; left:50%; top:4px; transform:translateX(-50%); z-index:20; padding:4px 8px; border-radius:6px; background:#f5a524; color:#000; font:600 10px Inter, sans-serif; opacity:.85; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
-<main>
-  <section id="start">
-    <h1>Welches Handy hast du?</h1>
-    <p>Wir lesen ein paar technische Werte aus deinem Browser aus und erkennen daraus dein Modell. Alles bleibt auf deinem Gerät, es wird nichts gespeichert oder gesendet.</p>
-    <button id="go">Handy-Check starten</button>
-  </section>
+<div id="app"></div>
+<button id="debug" hidden>DEBUG</button>
 
-  <section id="busy" class="hidden">
-    <h1>Moment …</h1>
-    <p id="busyText">Messe dein Gerät.</p>
-  </section>
+<script type="module">
+import { sig, collect, matchIPhone, androidName } from './detect.js';
+import { NEW, NEW_ORDER, CATALOG, POPULAR, find, adHoc, value, fmt, FEATURES, FREE_ANSWER } from './flow-data.js';
 
-  <section id="result" class="hidden">
-    <h2>Ergebnis</h2>
-    <p id="link" class="small hidden"></p>
-    <div class="card" id="verdict"></div>
-    <div id="pickWrap"></div>
-    <div id="camWrap" class="card hidden">
-      <p class="small">Genauer werden: Mit Kamera-Freigabe zählen wir deine Kameras (nur kurz, kein Bild wird aufgenommen).</p>
-      <button id="cam" class="ghost">Kameras prüfen</button>
-    </div>
-    <button id="gyro" class="hidden">Jetzt ausprobieren: Dreh dein Handy</button>
-    <button id="share" class="ghost">Ergebnis teilen / kopieren</button>
-    <h2>Gemessene Signale</h2>
-    <div class="card"><dl id="signals"></dl></div>
-  </section>
-
-  <section id="gyroView" class="hidden">
-    <h1>Dreh dein Handy</h1>
-    <p>Schau auf den großen Bildschirm: Die neuen Modelle drehen sich mit deinem Handy mit.</p>
-    <p id="gyroHint" class="small"></p>
-    <button id="recenter">Neu ausrichten</button>
-    <button id="back" class="ghost">Zurück zum Ergebnis</button>
-  </section>
-</main>
-
-<script>
-// ponytail: hand-maintained list; swap for a device DB (51Degrees, DeviceAtlas, WURFL) when going beyond the prototype.
-// w/h = CSS points portrait, d = devicePixelRatio, cam = back cameras (1/2/3), tele = has telephoto, min/max = supported iOS major.
-const IPHONES = [
-  ['iPhone XR',2018,'A12',414,896,2,1,0,12,18], ['iPhone XS',2018,'A12',375,812,3,2,1,12,18], ['iPhone XS Max',2018,'A12',414,896,3,2,1,12,18],
-  ['iPhone 11',2019,'A13',414,896,2,2,0,13], ['iPhone 11 Pro',2019,'A13',375,812,3,3,1,13], ['iPhone 11 Pro Max',2019,'A13',414,896,3,3,1,13],
-  ['iPhone SE (2. Gen)',2020,'A13',375,667,2,1,0,13],
-  ['iPhone 12 mini',2020,'A14',375,812,3,2,0,14], ['iPhone 12',2020,'A14',390,844,3,2,0,14], ['iPhone 12 Pro',2020,'A14',390,844,3,3,1,14], ['iPhone 12 Pro Max',2020,'A14',428,926,3,3,1,14],
-  ['iPhone 13 mini',2021,'A15',375,812,3,2,0,15], ['iPhone 13',2021,'A15',390,844,3,2,0,15], ['iPhone 13 Pro',2021,'A15',390,844,3,3,1,15], ['iPhone 13 Pro Max',2021,'A15',428,926,3,3,1,15],
-  ['iPhone SE (3. Gen)',2022,'A15',375,667,2,1,0,15],
-  ['iPhone 14',2022,'A15',390,844,3,2,0,16], ['iPhone 14 Plus',2022,'A15',428,926,3,2,0,16], ['iPhone 14 Pro',2022,'A16',393,852,3,3,1,16], ['iPhone 14 Pro Max',2022,'A16',430,932,3,3,1,16],
-  ['iPhone 15',2023,'A16',393,852,3,2,0,17], ['iPhone 15 Plus',2023,'A16',430,932,3,2,0,17], ['iPhone 15 Pro',2023,'A17 Pro',393,852,3,3,1,17], ['iPhone 15 Pro Max',2023,'A17 Pro',430,932,3,3,1,17],
-  ['iPhone 16',2024,'A18',393,852,3,2,0,18], ['iPhone 16 Plus',2024,'A18',430,932,3,2,0,18], ['iPhone 16 Pro',2024,'A18 Pro',402,874,3,3,1,18], ['iPhone 16 Pro Max',2024,'A18 Pro',440,956,3,3,1,18],
-  ['iPhone 16e',2025,'A18',390,844,3,1,0,18],
-  ['iPhone 17',2025,'A19',402,874,3,2,0,26], ['iPhone Air',2025,'A19 Pro',420,912,3,1,0,26], ['iPhone 17 Pro',2025,'A19 Pro',402,874,3,3,1,26], ['iPhone 17 Pro Max',2025,'A19 Pro',440,956,3,3,1,26],
-].map(([n,y,chip,w,h,d,cam,tele,min,max]) => ({n,y,chip,w,h,d,cam,tele:!!tele,min,max:max||99}));
-
-// ponytail: Samsung code prefixes only; other Android brands show the raw model code.
-const SAMSUNG = { G991:'Galaxy S21',G996:'Galaxy S21+',G998:'Galaxy S21 Ultra',S901:'Galaxy S22',S906:'Galaxy S22+',S908:'Galaxy S22 Ultra',
-  S911:'Galaxy S23',S916:'Galaxy S23+',S918:'Galaxy S23 Ultra',S711:'Galaxy S23 FE',S921:'Galaxy S24',S926:'Galaxy S24+',S928:'Galaxy S24 Ultra',S721:'Galaxy S24 FE',
-  S931:'Galaxy S25',S936:'Galaxy S25+',S938:'Galaxy S25 Ultra',S937:'Galaxy S25 Edge',F946:'Galaxy Z Fold5',F731:'Galaxy Z Flip5',F956:'Galaxy Z Fold6',F741:'Galaxy Z Flip6',
-  F966:'Galaxy Z Fold7',F766:'Galaxy Z Flip7',A546:'Galaxy A54',A556:'Galaxy A55',A566:'Galaxy A56',A356:'Galaxy A35',A366:'Galaxy A36',A256:'Galaxy A25',A155:'Galaxy A15',A156:'Galaxy A15 5G' };
-
-const $ = id => document.getElementById(id);
-const sig = {};
-let candidates = [], confirmed = null;
-
-async function collect() {
-  const ua = navigator.userAgent;
-  sig.ua = ua;
-  sig.isIPhone = /iPhone/.test(ua);
-  sig.isAndroid = /Android/.test(ua);
-  const sw = screen.width, sh = screen.height;
-  sig.screen = [Math.min(sw, sh), Math.max(sw, sh)];
-  sig.dpr = devicePixelRatio;
-  sig.cores = navigator.hardwareConcurrency;
-  sig.memoryGB = navigator.deviceMemory;
-  sig.touchPoints = navigator.maxTouchPoints;
-  sig.p3 = matchMedia('(color-gamut: p3)').matches;
-  sig.hdr = matchMedia('(dynamic-range: high)').matches;
-  sig.lang = navigator.language;
-
-  // iOS version: Safari's "Version/26.1" is exact; the "OS 18_6" token is frozen in newer iOS, so only a lower bound.
-  const v = ua.match(/Version\/(\d+)/), os = ua.match(/OS (\d+)_/);
-  if (sig.isIPhone) { sig.ios = +(v ? v[1] : os && os[1]) || null; sig.iosExact = !!v; }
-
-  if (navigator.userAgentData?.getHighEntropyValues) {
-    try {
-      const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']);
-      sig.model = h.model || null;
-      sig.platformVersion = h.platformVersion;
-      sig.browser = h.fullVersionList?.map(b => b.brand + ' ' + b.version.split('.')[0]).join(', ');
-    } catch {}
-  }
-
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    sig.gpu = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
-  } catch {}
-  try {
-    const a = await navigator.gpu?.requestAdapter();
-    if (a) { const i = a.info || {}; sig.webgpu = [i.vendor, i.architecture, i.description].filter(Boolean).join(' / ') || 'ja'; }
-  } catch {}
-  try { const e = await navigator.storage.estimate(); sig.storageQuotaGB = +(e.quota / 1e9).toFixed(1); } catch {}
-  try { const b = await navigator.getBattery(); sig.battery = Math.round(b.level * 100) + '%' + (b.charging ? ' (lädt)' : ''); } catch {}
-  if (navigator.connection) sig.network = navigator.connection.effectiveType;
-
-  $('busyText').textContent = 'Messe die Bildwiederholrate …';
-  sig.refreshHz = await measureHz();
-  $('busyText').textContent = 'Kurzer Leistungstest …';
-  await new Promise(r => setTimeout(r, 50));
-  sig.benchScore = bench();
-}
-
-function measureHz() {
-  return new Promise(res => {
-    const t = [];
-    const f = now => { t.push(now); t.length < 61 ? requestAnimationFrame(f) : done(); };
-    const done = () => {
-      const d = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
-      res(Math.round(1000 / d[d.length >> 1]));
-    };
-    requestAnimationFrame(f);
-    setTimeout(() => res(null), 2000); // rAF pauses in background tabs / low-power mode – never block the check
-  });
-}
-
-// ponytail: raw JS score, uncalibrated. Run it on the display phones and known devices to turn it into a chip signal.
-function bench() {
-  let best = 0;
-  for (let r = 0; r < 3; r++) {
-    let x = 1, n = 0; const end = performance.now() + 400;
-    while (performance.now() < end) { for (let i = 0; i < 1e4; i++) x = (x * 1103515245 + 12345) | 0; n++; }
-    best = Math.max(best, n);
-    if (x === 42) console.log(x); // keep the loop from being optimised away
-  }
-  return best;
-}
-
-function matchIPhone() {
-  const [w, h] = sig.screen;
-  let scored = IPHONES.filter(m => {
-    if (sig.ios && sig.iosExact && sig.ios < m.min) return false;
-    if (sig.ios && sig.ios > m.max) return false;
-    return true;
-  }).map(m => {
-    let s = (m.w === w && m.h === h && m.d === sig.dpr) ? 10 : 0;
-    if (sig.cams) s += m.cam === sig.cams ? 5 : -10;
-    if (sig.cams === 2 && sig.tele != null) s += m.tele === sig.tele ? 2 : -5;
-    return { m, s };
-  });
-  const top = Math.max(...scored.map(x => x.s));
-  return top > 0 ? scored.filter(x => x.s === top).map(x => x.m).sort((a, b) => b.y - a.y) : [];
-}
-
-function androidName() {
-  if (!sig.model) return null;
-  const s = sig.model.match(/SM-([A-Z]\d{3})/);
-  return s && SAMSUNG[s[1]] ? `${SAMSUNG[s[1]]} (${sig.model})` : sig.model;
-}
-
-function render() {
-  const v = $('verdict'), pw = $('pickWrap');
-  pw.innerHTML = '';
-  if (sig.isIPhone) {
-    candidates = matchIPhone();
-    $('camWrap').classList.toggle('hidden', !!sig.cams || candidates.length === 1);
-    if (confirmed) {
-      v.innerHTML = `<span class="tag ok">bestätigt</span><div class="hero">${confirmed.n}</div><p>${confirmed.y} · Chip ${confirmed.chip}</p>`;
-    } else if (candidates.length === 1) {
-      const m = candidates[0];
-      v.innerHTML = `<span class="tag ok">eindeutig</span><div class="hero">${m.n}</div><p>${m.y} · Chip ${m.chip}</p>`;
-    } else if (candidates.length) {
-      v.innerHTML = `<span class="tag warn">${candidates.length} Kandidaten</span><div class="hero">Ist es eins davon?</div>`;
-    } else {
-      v.innerHTML = `<span class="tag warn">kein Treffer</span><div class="hero">Modell unklar</div><p class="small">Der Bildschirm passt zu keinem bekannten iPhone. Ist der Anzeigezoom aktiv (Einstellungen › Anzeige)?</p>`;
-    }
-    candidates.forEach(m => {
-      const b = document.createElement('button');
-      b.className = 'pick' + (confirmed === m ? ' sel' : '');
-      b.innerHTML = `<span>${m.n}</span><span class="small">${confirmed === m ? '✓' : 'Das ist meins'}</span>`;
-      b.onclick = () => { confirmed = m; render(); };
-      pw.appendChild(b);
-    });
-    const sel = document.createElement('select');
-    sel.innerHTML = '<option value="">Keins davon – Modell wählen …</option>' + IPHONES.slice().reverse().map(m => `<option>${m.n}</option>`).join('');
-    sel.onchange = () => { confirmed = IPHONES.find(m => m.n === sel.value) || null; render(); };
-    pw.appendChild(sel);
-  } else {
-    const name = androidName();
-    $('camWrap').classList.add('hidden');
-    v.innerHTML = name
-      ? `<span class="tag ok">vom Browser gemeldet</span><div class="hero">${name}</div><p class="small"><a style="color:var(--acc)" href="https://www.google.com/search?q=${encodeURIComponent(sig.model + ' specs')}" target="_blank" rel="noopener">Specs nachschlagen</a></p>`
-      : `<span class="tag warn">kein Modell</span><div class="hero">Modell nicht lesbar</div><p class="small">Dein Browser gibt das Modell nicht heraus (z. B. Firefox oder Desktop). In Chrome oder Samsung Internet klappt es.</p>`;
-  }
-
-  const rows = {
-    'Bildschirm (pt)': sig.screen.join(' × '), 'Pixel-Ratio': sig.dpr, 'Refresh (Hz)': sig.refreshHz,
-    'iOS-Version': sig.isIPhone ? (sig.ios ? sig.ios + (sig.iosExact ? '' : ' (mind.)') : '–') : null,
-    'Modell (Client Hints)': sig.model, 'Android-Version': sig.platformVersion, 'Browser': sig.browser,
-    'GPU (WebGL)': sig.gpu, 'WebGPU': sig.webgpu, 'CPU-Kerne': sig.cores, 'RAM (GB, grob)': sig.memoryGB,
-    'Speicher-Quota (GB)': sig.storageQuotaGB, 'Akku': sig.battery, 'Netz': sig.network,
-    'P3-Farbraum': sig.p3 ? 'ja' : 'nein', 'HDR': sig.hdr ? 'ja' : 'nein', 'Touch-Punkte': sig.touchPoints,
-    'Rückkameras': sig.cams, 'Telekamera': sig.tele == null ? null : (sig.tele ? 'ja' : 'nein'),
-    'Kamera-Labels': sig.camLabels, 'Benchmark (Score)': sig.benchScore, 'User-Agent': sig.ua,
-  };
-  push();
-  $('signals').innerHTML = Object.entries(rows).filter(([, x]) => x != null && x !== '')
-    .map(([k, x]) => `<dt>${k}</dt><dd>${String(x).replace(/</g, '&lt;')}</dd>`).join('');
-}
-
-// ---- TV pairing (same pattern as MarshallMission): the TV's QR carries ?s=<session>, we talk to our own server via WebSocket.
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
+const F = '/assets/figma/';
 const session = new URLSearchParams(location.search).get('s');
+
+// ---- journey state (moment numbers as in the Figma file)
+const st = { step: 'connect', cur: null, candidates: [], search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1,
+  storage: null, storageHelp: false, screen: null, power: 'yes', body: 'none', ai: null, offer: null, display: '04', help: false };
+
+// ---- connection to the TV (same pattern as MarshallMission: pid in localStorage, 1 s reconnect)
 let pid = '';
 try { pid = localStorage.getItem('ib.pid') || ''; if (!pid) localStorage.setItem('ib.pid', pid = crypto.randomUUID()); } catch {}
 if (!pid) pid = Math.random().toString(36).slice(2);
-let ws = null, dead = false;
-const status = t => { $('link').textContent = t; $('link').classList.toggle('hidden', !t); };
+let ws = null, dead = false, connected = false;
 const send = (m) => ws?.readyState === WebSocket.OPEN && (ws.send(JSON.stringify(m)), true);
-function push() {
-  if (!sig.screen) return;
-  const m = confirmed || (candidates.length === 1 ? candidates[0] : null);
-  send({ t: 'device', name: sig.isIPhone ? null : androidName(), confirmed: confirmed?.n || null,
-    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], model: m && { n: m.n, y: m.y, chip: m.chip }, sig });
-  ui();
-}
-
-// ---- UI mirror: the TV shows this page on a virtual phone; we stream view, scroll, pinch zoom and taps
-const VIEWS = ['start', 'busy', 'result', 'gyroView'];
-let uiTimer = 0;
-function ui(extra) {
-  if (!session) return;
-  if (extra) return send({ t: 'ui', ...extra });
-  if (uiTimer) return;
-  uiTimer = setTimeout(() => { // ~60 Hz max; setTimeout keeps running where rAF would pause
-    uiTimer = 0;
-    const vv = window.visualViewport;
-    send({ t: 'ui', view: VIEWS.find(id => !$(id).classList.contains('hidden')), scroll: Math.round(scrollY),
-      w: innerWidth, h: innerHeight, // visible page area: the TV sizes its mirror to it (browser bars differ per phone)
-      vv: vv ? { s: +vv.scale.toFixed(3), x: Math.round(vv.offsetLeft), y: Math.round(vv.offsetTop) } : null });
-  }, 16);
-}
-// Fullscreen hides the browser bars so the real and the virtual screen show the same area. Android Chrome allows
-// it on a tap; iPhone Safari has no fullscreen for pages – there the TV fits the mirror to the visible area instead.
-function goFullscreen() {
-  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
-  if (session && !document.fullscreenElement && !document.webkitFullscreenElement && req)
-    Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
-}
-addEventListener('resize', () => ui());
-addEventListener('scroll', () => ui(), { passive: true });
-window.visualViewport?.addEventListener('scroll', () => ui());
-window.visualViewport?.addEventListener('resize', () => ui());
-addEventListener('pointerdown', (e) => ui({ tap: { x: Math.round(e.pageX), y: Math.round(e.pageY) } }), true);
 function connect() {
-  if (dead || document.hidden || ws?.readyState <= WebSocket.OPEN) return;
-  status('Verbinde mit dem Display …');
+  if (!session || dead || document.hidden || ws?.readyState <= WebSocket.OPEN) return;
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=phone&s=${encodeURIComponent(session)}&p=${encodeURIComponent(pid)}`);
-  ws.onopen = () => { status('✓ Mit dem Display verbunden'); push(); }; // resend the result after every reconnect
+  ws.onopen = () => { connected = true; push(); render(); };
   ws.onmessage = (e) => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
-    if (m.t === 'replaced') { dead = true; status('Ein anderes Handy hat übernommen.'); }
-    if (m.t === 'error') { dead = true; status('Bitte scanne den QR-Code am Bildschirm neu.'); }
+    if (m.t === 'state' && m.display) { st.display = m.display; push(); render(); } // TV (re)joined: give it the current step
+    if (m.t === 'replaced' || m.t === 'error') { dead = true; connected = false; render(); }
   };
-  ws.onclose = () => { if (!dead) { status('Verbindung unterbrochen …'); setTimeout(connect, 1000); } };
+  ws.onclose = () => { connected = false; if (!dead) { render(); setTimeout(connect, 1000); } };
 }
-document.addEventListener('visibilitychange', () => { connect(); wakeLock(); }); // phones drop sockets while the screen is off
-if (session) { connect(); $('gyro').classList.remove('hidden'); }
+document.addEventListener('visibilitychange', () => { connect(); wakeLock(); });
 
-// ---- gyro: stream the phone's orientation to the TV (~60 Hz), the TV turns the 3D models with it
+// what the TV may see: model pair, feature, indicative price – never answers, the personal offer or the code
+function push() {
+  const n = NEW[st.newKey];
+  send({ t: 'flow', step: st.step, feature: st.feature, zoom: st.zoom, motion: st.motion, newKey: st.newKey,
+    cur: st.cur && { name: st.cur.name, year: st.cur.year, img: st.cur.img, inch: st.cur.inch, hz: st.cur.hz, mp: st.cur.mp, mah: st.cur.mah },
+    indicative: st.cur ? Math.max(0, n.price - value(st.cur)) : null, guidance: st.ai ? FEATURES[st.feature].a : null });
+}
+function go(step) { st.step = step; window.scrollTo(0, 0); push(); render(); }
+
+// ---- detection → 02 (found) or 03 (choose)
+async function detect() {
+  await collect();
+  if (sig.isIPhone) {
+    const c = matchIPhone();
+    st.candidates = c.map((m) => m.n);
+    if (c.length === 1) st.cur = find(c[0].n);
+  } else {
+    const name = (androidName() || '').replace(/\s*\(.*\)$/, '');
+    if (name) st.cur = find(name) || (/^SM-|^[A-Z0-9-]+$/.test(name) ? null : adHoc(name));
+  }
+  go(st.cur ? '02' : '03');
+}
+
+// ---- motion: orientation stream for the TV pointer + tilt (moment 05/06)
 let gyroOn = false, lastOrient = 0, lock = null;
 async function wakeLock() {
   if (lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
   try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
 }
 addEventListener('deviceorientation', (e) => {
-  if (!gyroOn || e.alpha == null) return;
+  if (!gyroOn || st.motion !== 'motion' || e.alpha == null) return;
   const now = performance.now();
   if (now - lastOrient < 15) return;
   lastOrient = now;
-  const o = screen.orientation?.angle ?? window.orientation ?? 0;
-  send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o });
+  send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o: screen.orientation?.angle ?? 0 });
 });
-$('gyro').onclick = async () => {
-  goFullscreen(); // again, in case the visitor left fullscreen
-  // iPhone (and newer Chrome): motion access needs a permission, asked inside this tap. Like MarshallMission it
-  // doesn't block: if no sensor data arrives, the hint says why.
+async function allowMotion() {
   let answer = 'granted';
   try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') answer = await DeviceOrientationEvent.requestPermission(); } catch {}
-  gyroOn = true;
-  lastOrient = 0;
-  $('gyroHint').textContent = '';
-  setTimeout(() => {
-    if (!gyroOn || lastOrient) return;
-    $('gyroHint').textContent = !isSecureContext ? 'Ohne HTTPS gibt der Browser den Bewegungssensor nicht frei.'
-      : answer !== 'granted' ? 'Bewegungssensor nicht freigegeben – Seite neu laden und „Erlauben“ tippen.'
-      : 'Dein Gerät liefert keine Bewegungsdaten.';
-  }, 1500);
-  send({ t: 'btn', name: 'gyro' });
+  gyroOn = true; st.motion = 'motion'; lastOrient = 0;
   wakeLock();
-  $('result').classList.add('hidden'); $('gyroView').classList.remove('hidden');
-  ui();
-};
-$('recenter').onclick = () => send({ t: 'btn', name: 'recenter' });
-$('back').onclick = () => { gyroOn = false; send({ t: 'btn', name: 'back' }); $('gyroView').classList.add('hidden'); $('result').classList.remove('hidden'); ui(); };
-
-$('go').onclick = async () => {
-  goFullscreen(); // must run inside the tap, before any await
-  $('start').classList.add('hidden'); $('busy').classList.remove('hidden');
-  ui();
-  await collect();
-  $('busy').classList.add('hidden'); $('result').classList.remove('hidden');
-  render();
-};
-
-$('cam').onclick = async () => {
-  try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
-    s.getTracks().forEach(t => t.stop());
-    // iOS lists virtual cameras too: single → 2 inputs, dual → 4, triple → 7.
-    const n = devs.length;
-    sig.cams = n <= 2 ? 1 : n <= 5 ? 2 : 3;
-    sig.tele = devs.some(d => /tele/i.test(d.label));
-    sig.camLabels = devs.map(d => d.label).join(' | ');
-    render();
-  } catch (e) { $('cam').textContent = 'Kamera nicht freigegeben'; $('cam').disabled = true; }
-};
-
-$('share').onclick = async () => {
-  const text = JSON.stringify({ erkannt: sig.isIPhone ? candidates.map(m => m.n) : androidName(), bestaetigt: confirmed?.n || null, signale: sig }, null, 2);
-  try { if (navigator.share) return await navigator.share({ title: 'Handy-Check', text }); } catch { return; }
-  await navigator.clipboard.writeText(text);
-  $('share').textContent = 'Kopiert ✓';
-};
-
-// ---- Mirror mode (/control?mirror): the TV puts this page on its virtual phone and feeds it the visitor's
-// device + UI messages via postMessage. It never measures or connects itself, it only replays.
-if (new URLSearchParams(location.search).has('mirror')) {
-  document.documentElement.classList.add('mirror');
-  $('gyro').classList.remove('hidden');
-  status('✓ Mit dem Display verbunden');
-  addEventListener('message', (e) => {
-    const m = e.data;
-    if (e.origin !== location.origin || !m || typeof m !== 'object') return;
-    if (m.t === 'device' && m.sig) {
-      Object.assign(sig, m.sig);
-      confirmed = IPHONES.find(x => x.n === m.confirmed) || null;
-      render();
-    }
-    if (m.t !== 'ui') return;
-    if (m.view) for (const id of VIEWS) $(id).classList.toggle('hidden', id !== m.view);
-    if (m.scroll != null) scrollTo(0, m.scroll);
-    if (m.vv) { // pinch zoom: show exactly the visual viewport the visitor sees
-      const s = m.vv.s, b = document.body.style;
-      b.transformOrigin = `0 ${scrollY}px`;
-      b.transform = s > 1.01 ? `translate(${-s * m.vv.x}px, ${-s * m.vv.y}px) scale(${s})` : '';
-    }
-    if (m.tap) {
-      const d = document.createElement('div');
-      d.className = 'tap';
-      d.style.left = m.tap.x + 'px'; d.style.top = m.tap.y + 'px';
-      document.body.appendChild(d);
-      setTimeout(() => d.remove(), 600);
-    }
-  });
+  setTimeout(() => { send({ t: 'btn', name: 'recenter' }); }, 300); // "I'm ready" = this is the centre
+  go('06');
+  setTimeout(() => { if (!lastOrient) { st.motion = 'touch'; toast(answer === 'granted' ? 'No motion data – using touch controls.' : 'Motion access denied – using touch controls.'); push(); render(); } }, 1500);
 }
+
+// ---- screens
+const header = (pill) => `<header><b>Galaxy upgrade</b>${pill}</header>`;
+const pillConn = () => !session ? '<span class="pill p-grey">Disconnected</span>'
+  : dead ? '<span class="pill p-grey">Disconnected</span>'
+  : connected ? `<span class="pill p-ok">Connected · Display ${esc(st.display)}</span>` : '<span class="pill p-grey">Connecting …</span>';
+const pillPrivate = (dark) => `<span class="pill ${dark ? 'p-dark' : 'p-ok'}">Private · On this phone</span>`;
+const bottom = (cta, act, second, act2, disabled) => `<div class="bottom"><button class="cta" data-act="${act}" ${disabled ? 'disabled' : ''}>${esc(cta)}</button>${
+  second ? `<button class="second" data-act="${act2}">${esc(second)}</button>` : ''}</div>`;
+const curName = () => st.cur?.name || 'phone';
+const short = () => curName().replace(/^Galaxy /, '');
+const nw = () => NEW[st.newKey];
+
+const SCREENS = {
+  nosession: () => `${header(pillConn())}<main><h1>Scan the code<br>on the TV</h1><p class="sub">Open your camera and point it at the QR code to start.</p>
+    ${saved() ? '<button class="link" data-act="viewSaved">View my saved offer  →</button>' : ''}</main>`,
+  connect: () => `${header(pillConn())}<main><h1>Just a moment.</h1><p class="sub">We’re getting to know your phone.</p><div class="spin"></div></main>`,
+  '02': () => `${header(pillConn())}<main><h1>We found your<br>${esc(curName())}</h1><p class="sub">Is this the phone you’d like to compare?</p>
+    <div class="card found">${st.cur.img ? `<img class="photo" src="${st.cur.img}" alt="">` : ''}<div class="sil"></div><b>${esc(/^Galaxy/.test(curName()) ? 'Samsung ' + curName() : curName())}</b></div>
+    <div class="center" style="margin-top:33px"><span class="pill p-ok">Automatically detected</span></div>
+    <p class="muted" style="margin:30px 6px 0;font-size:14px">Your TV shows an early trade-in estimate.<br>Confirm your details for a personal offer.</p></main>
+    ${bottom(`Yes, compare my ${curName()}`, 'yes', 'Not my phone? Choose another model', 'choose')}`,
+  '03': () => {
+    const q = st.search.trim().toLowerCase();
+    const list = (q ? CATALOG.filter((m) => m.name.toLowerCase().includes(q)) : st.candidates.map(find).filter(Boolean).concat(POPULAR.map(find))).filter((m, i, a) => a.indexOf(m) === i).slice(0, 3);
+    return `${header(pillConn())}<main><h1>Which phone<br>do you have?</h1><p class="sub">Search your model or choose a popular phone.</p>
+    <label class="search"><img src="${F}icon-search.svg" width="22" height="22" alt=""><input id="q" value="${esc(st.search)}" placeholder="Galaxy S2" autocomplete="off"></label>
+    ${list.map((m) => `<button class="opt ${st.cur === m ? 'sel' : ''}" data-act="pick" data-name="${esc(m.name)}"><span class="txt"><b>${esc(/^Galaxy/.test(m.name) ? 'Samsung ' + m.name : m.name)}</b><small>${esc(m.name.replace(/(Galaxy \w\d+|iPhone \w+).*/, '$1'))} series</small></span>${st.cur === m ? `<img src="${F}icon-check.svg" width="22" height="22" alt="">` : ''}</button>`).join('') || '<p class="muted" style="margin-top:20px">No match – try another name.</p>'}
+    <p class="label" style="margin-top:29px">FREQUENTLY CHOSEN</p>
+    <div class="chips">${POPULAR.map((n) => `<button class="pill p-chip" data-act="pick" data-name="${n}">${n}</button>`).join('')}</div>
+    ${st.help ? '<p class="muted" style="margin-top:20px;font-size:14px">Ask a store employee – they’ll find your model with you.</p>' : ''}</main>
+    ${bottom(st.cur ? `Use ${/^Galaxy/.test(curName()) ? 'Samsung ' : ''}${curName()}` : 'Choose your phone', 'use', 'Can’t find your phone? Get help', 'help', !st.cur)}`;
+  },
+  '04': () => `${header(pillConn())}<main><h1>Compare your<br>${esc(curName())}</h1>
+    <p class="sub">with ${esc(nw().name)}  ·  <button data-act="change" style="color:inherit">Change</button></p>
+    <div style="margin-top:19px">${['display', 'camera', 'battery', 'ai'].map((k) => `<button class="feat" data-act="feature" data-f="${k}"><img src="${F}icon-${k}.svg" alt=""><span><b>${FEATURES[k].label}</b><small>${FEATURES[k].sub}</small></span></button>`).join('')}</div>
+    <button class="link" data-act="more">More features  →</button></main>
+    ${bottom('Receive your personal Galaxy offer', 'offer', 'Ask the AI promoter', 'askAi')}`,
+  '05': () => `${header(pillConn())}<main><h1>Your phone.<br>Now the remote.</h1><p class="sub">Point toward the TV and explore together.</p>
+    <div class="halo"><img src="${F}controller-halo.svg" width="184" height="184" alt=""><img src="${F}target-phone.svg" width="74" height="74" alt=""></div>
+    <ol class="steps"><li><span>1</span> Allow motion access</li><li><span>2</span> Point at the target on the TV</li><li><span>3</span> Tap “I’m ready” to recenter</li></ol>
+    <p class="muted" style="margin:30px 11px 0;font-size:14px">You can switch to touch at any time.</p></main>
+    ${bottom('Allow motion & I’m ready', 'motion', 'Use touch controls instead', 'touch')}`,
+  '06': () => `${header(pillConn())}<main><h1>${esc(FEATURES[st.feature].label)} controller</h1>
+    <p class="sub" style="margin-top:30px">${esc(curName())}  →  ${esc(nw().name)}</p>
+    <div class="toggles"><button class="pill ${st.motion === 'motion' ? 'p-ok' : 'p-chip'}" data-act="motionOn" style="min-width:121px">${st.motion === 'motion' ? 'Motion on' : 'Use motion'}</button>
+      <button class="pill ${st.motion === 'touch' ? 'p-ok' : 'p-chip'}" data-act="touch" style="min-width:174px">${st.motion === 'touch' ? 'Touch on' : 'Switch to touch'}</button></div>
+    <div class="pad" id="pad"><img src="${F}pad-outer.svg" width="242" height="242" alt=""><img src="${F}pad-inner.svg" width="152" height="152" alt=""><img class="knob" id="knob" src="${F}target-pad.svg" width="60" height="60" alt=""></div>
+    <p class="center" style="font-weight:600;font-size:17px;margin-top:16px">${st.motion === 'touch' ? 'Drag to focus' : 'Point to focus'}</p>
+    <p class="center muted" style="font-size:14px;margin-top:14px">Tilt to rotate the 3D device</p>
+    <div class="zooms"><button class="pill p-white" data-act="zoomOut">−  Zoom out</button><button class="pill p-white" data-act="recenter">Recenter</button><button class="pill p-white" data-act="zoomIn">Zoom in  +</button></div></main>
+    <div class="bottom"><button class="cta" data-act="offer">Receive your personal Galaxy offer</button>
+      <p class="second"><button data-act="all" style="color:inherit">All features</button>     ·     <button data-act="askAi" style="color:inherit">Ask AI promoter</button></p></div>`,
+  '07': () => {
+    const f = FEATURES[st.feature], ai = st.ai || { q: f.q, a: f.phoneA };
+    return `${header(pillConn())}<main><h1>Your AI promoter</h1><p class="sub" style="margin-top:30px">Ask about the Galaxy you’re exploring.</p>
+    <div class="bubble">${esc(ai.q)}</div>
+    <div class="card answer"><div class="who"><img src="${F}icon-ai-small.svg" width="24" height="24" alt="">Galaxy AI promoter</div><p>${esc(ai.a)}</p></div>
+    <form class="ask" id="askForm"><input id="askIn" placeholder="Ask another question…" autocomplete="off"><button type="submit" aria-label="Send"><img src="${F}icon-arrow.svg" width="22" height="22" alt=""></button></form></main>
+    ${bottom('Receive your personal Galaxy offer', 'offer', 'Back to camera controls', 'controls')}`;
+  },
+  '08': () => `${header(pillPrivate())}<main style="padding-top:25px"><span class="pill p-blue">01 / 03  ·  STORAGE</span>
+    <h1 style="font-size:29px;margin-top:21px">How much storage<br>does your ${esc(short())} have?</h1><p class="sub">Find it in Settings → About phone → Storage.</p>
+    <div style="margin-top:26px">${['128 GB', '256 GB', '512 GB'].map((v) => `<button class="opt ${st.storage === v ? 'sel' : ''}" data-act="storage" data-v="${v}"><span class="txt"><b>${v}</b></span>${st.storage === v ? `<img src="${F}icon-check.svg" width="22" height="22" alt="">` : ''}</button>`).join('')}
+    <button class="opt ${st.storageHelp ? 'sel' : ''}" data-act="storageHelp"><span class="txt"><b>I’m not sure</b><small>Help me find my storage</small></span></button></div>
+    ${st.storageHelp ? `<p class="muted" style="margin-top:14px;font-size:14px">${sig.isIPhone ? 'iPhone: Settings → General → About → Capacity.' : 'Android: Settings → About phone → Storage (or Device care → Storage).'} Then choose the matching size above.</p>` : ''}
+    <div class="privacy"><img src="${F}icon-lock-green.svg" width="23" height="23" alt="">Your answers stay on this phone.</div></main>
+    ${bottom('Continue', 'toScreen', 'Back to comparisons', 'all', !st.storage)}`,
+  '09': () => `${header(pillPrivate())}<main style="padding-top:25px"><span class="pill p-blue">02 / 03  ·  CONDITION</span>
+    <h1 style="font-size:29px;margin-top:21px">Is the screen<br>cracked or broken?</h1><p class="sub">This helps us estimate your phone’s trade-in value.</p>
+    <div style="margin-top:26px">
+      <button class="opt ${st.screen === 'intact' ? 'sel' : ''}" data-act="screen" data-v="intact"><img class="ico" src="${F}icon-screen.svg" alt=""><span class="txt"><b>No, the screen is intact</b><small>No cracks or broken glass</small></span>${st.screen === 'intact' ? `<img src="${F}icon-check.svg" width="22" height="22" alt="">` : ''}</button>
+      <button class="opt ${st.screen === 'cracked' ? 'sel' : ''}" data-act="screen" data-v="cracked" style="margin-top:24px"><img class="ico" src="${F}icon-crack.svg" alt=""><span class="txt"><b>Yes, it’s cracked or broken</b><small>The offer may be different</small></span>${st.screen === 'cracked' ? `<img src="${F}icon-check.svg" width="22" height="22" alt="">` : ''}</button></div>
+    <p class="muted" style="margin:59px 4px 0">A store employee will inspect the phone to confirm the final trade-in value.</p></main>
+    ${bottom('Continue', 'toReview', 'Back to storage', 'toStorage', !st.screen)}`,
+  '10': () => `${header(pillPrivate())}<main style="padding-top:25px"><span class="pill p-blue">03 / 03  ·  REVIEW</span>
+    <h1 style="font-size:29px;margin-top:21px">Let’s get your<br>details right.</h1><p class="sub">${esc(curName())} · estimated trade-in assessment</p>
+    <div class="card review"><div><span>Current phone</span><b>${esc(curName())}</b><button data-act="editPhone">Edit</button></div>
+      <div><span>Storage</span><b>${esc(st.storage)}</b><button data-act="toStorage">Edit</button></div>
+      <div><span>Screen</span><b>${st.screen === 'intact' ? 'Intact' : 'Cracked'}</b><button data-act="toScreen">Edit</button></div></div>
+    <p class="q">Powers on and works normally?</p>
+    <div class="yn"><button class="${st.power === 'yes' ? 'on' : ''}" data-act="power" data-v="yes">${st.power === 'yes' ? '✓  ' : ''}Yes</button><button class="${st.power === 'no' ? 'on' : ''}" data-act="power" data-v="no">${st.power === 'no' ? '✓  ' : ''}No</button></div>
+    <p class="q">Body or button damage?</p>
+    <div class="yn"><button class="${st.body === 'none' ? 'on' : ''}" data-act="body" data-v="none">None</button><button class="${st.body === 'some' ? 'on' : ''}" data-act="body" data-v="some">Some damage</button></div></main>
+    ${bottom('Reveal my personal Galaxy offer', 'reveal', 'Estimate subject to device inspection', '')}`,
+  '11': () => `${header(pillPrivate(true))}<main style="padding-top:35px"><div class="center"><span class="pill p-dark" style="color:#d6d2ff;font-size:11px;min-width:250px">PERSONAL GALAXY OFFER</span></div>
+    <h1 style="font-size:31px;margin:28px 4px 0">Your ${esc(curName())}<br>has more to give.</h1>
+    <div class="reward"><img src="${F}offer-ring.svg" width="260" height="260" alt=""><img src="${F}offer-disc.svg" width="226" height="226" alt="">
+      <img class="spark" src="${F}icon-ai-reward-phone.svg" width="40" height="40" alt=""><div class="val">${fmt(st.offer.tradeIn)}</div><div class="what">Illustrative trade-in value</div></div>
+    <p style="margin:48px 20px 0;color:#e1e3f4;font-size:17px">A step closer to your next Galaxy.</p></main>
+    ${bottom('See my personal Galaxy offer', 'toOffer', 'Illustrative offer · subject to inspection', '')}`,
+  '12': () => `${header(pillPrivate())}<main style="padding-top:33px"><h1 style="font-size:31px">Your personal<br>Galaxy offer</h1>
+    <div style="margin-top:17px"><span class="pill p-blue" style="min-width:170px">Illustrative offer</span></div>
+    <div class="card" style="margin-top:22px;padding:18px 17px;border-radius:17px"><b style="font-weight:600;font-size:20px">${esc(nw().name)}</b><p class="muted" style="font-size:14px;margin-top:12px">${esc(nw().variant)}</p></div>
+    <div class="card price"><div><span>Retail price</span><b>${fmt(nw().price)}</b></div><div><span>Your ${esc(short())} trade-in</span><b style="color:var(--ok)">− ${fmt(st.offer.tradeIn)}</b></div>
+      <hr><span style="font-size:14px">Your estimated price</span><div class="total">${fmt(st.offer.price)}</div></div>
+    <p class="muted" style="margin:26px 4px 0;font-size:13px">Subject to device inspection and local eligibility.<br>Demo values only; this is not a redeemable offer.</p></main>
+    ${bottom('Get my offer code', 'toCode', 'Edit trade-in details', 'toReview')}`,
+  '13': () => {
+    const o = st.offer || saved();
+    return `${header(session && !dead ? pillPrivate() : '<span class="pill p-grey">Disconnected</span>')}<main style="padding-top:33px"><h1>Your offer.<br>Ready to take along.</h1>
+    <div style="margin-top:18px"><span class="pill p-warn" style="min-width:270px">Demo only · not redeemable</span></div>
+    <div class="card ticket"><p class="label">PERSONAL GALAXY OFFER</p><div class="amt">${fmt(o.price)}</div><p style="color:var(--ok);font-size:13px;margin-top:12px">incl. ${fmt(o.tradeIn)} illustrative trade-in</p>
+      <div class="qr">${qrSvg(o.code)}</div><div class="code">${esc(o.code)}</div></div>
+    <p class="muted" style="margin:27px 4px 0;font-size:14px">Show this offer to a store employee.<br>They’ll confirm the device condition and final price.</p></main>
+    ${session && !dead ? bottom('Save offer to my phone', 'save', 'Finish & disconnect from TV', 'finish') : bottom('Done', 'toDone', '', '')}`;
+  },
+  '14': () => `${header('<span class="pill p-grey">Disconnected</span>')}<main style="padding-top:30px">
+    <div class="done"><img src="${F}saved-disc.svg" width="104" height="104" alt=""><img src="${F}check-saved.svg" width="52" height="52" alt=""></div>
+    <h1 style="font-size:31px;margin-top:43px">You’re all set.</h1><p class="sub" style="font-size:17px;margin-top:22px">Your phone is disconnected from the TV. Your saved offer is still right here.</p>
+    ${saved() ? `<div class="card" style="margin-top:37px;padding:19px;border-radius:20px"><b style="font-weight:600;font-size:18px">Your personal Galaxy offer</b><p style="color:var(--blue);font-weight:600;font-size:19px;margin-top:16px">${esc(saved().code)}</p><p class="muted" style="font-size:12px;margin-top:14px">Demo only · not redeemable</p></div>` : ''}
+    ${st.help ? '<p class="muted" style="margin-top:20px">Scan the code on the TV to compare another phone.</p>' : ''}</main>
+    ${bottom('View my saved offer', 'viewSaved', 'Compare another phone', 'again', !saved())}`,
+};
+
+// the redemption QR carries the code for the promoter (promoter page = phase 2)
+function qrSvg(code) {
+  const qr = qrcode(0, 'M');
+  qr.addData(`${location.origin}/promoter?c=${encodeURIComponent(code)}`);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 3, margin: 0 });
+}
+function saved() { try { return JSON.parse(localStorage.getItem('ib.offer')); } catch { return null; } }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
+
+function render() {
+  document.body.classList.toggle('dark', st.step === '11');
+  $('#app').innerHTML = SCREENS[st.step]();
+  $('#debug').hidden = !session || dead;
+  if (st.step === '03') {
+    const q = $('#q');
+    q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  }
+  if (st.step === '06') wirePad();
+  if (st.step === '07') $('#askForm').onsubmit = (e) => { e.preventDefault(); const v = $('#askIn').value.trim(); if (!v) return; st.ai = { q: v, a: FREE_ANSWER }; render(); };
+}
+
+// touch controller: dragging the pad moves the TV pointer (motion mode: the pad is just the visual)
+function wirePad() {
+  const pad = $('#pad'), knob = $('#knob');
+  const move = (e) => {
+    if (st.motion !== 'touch') return;
+    const r = pad.getBoundingClientRect(), x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1)), y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    knob.style.transform = `translate(${x * 90}px, ${y * 90}px)`;
+    send({ t: 'orient', pad: [+x.toFixed(3), +y.toFixed(3)] });
+  };
+  pad.onpointerdown = (e) => { pad.setPointerCapture(e.pointerId); move(e); };
+  pad.onpointermove = (e) => { if (e.buttons || e.pointerType === 'touch') move(e); };
+}
+
+// ---- actions (one delegate for every screen)
+const ACT = {
+  yes: () => go('04'), choose: () => { st.search = ''; go('03'); }, help: () => { st.help = true; render(); },
+  pick: (el) => { st.cur = find(el.dataset.name); render(); }, use: () => go('04'),
+  change: () => { st.newKey = NEW_ORDER[(NEW_ORDER.indexOf(st.newKey) + 1) % NEW_ORDER.length]; push(); render(); },
+  feature: (el) => { st.feature = el.dataset.f; st.zoom = 1; go(st.motion ? '06' : '05'); },
+  more: () => toast('More features coming soon.'), all: () => go('04'),
+  askAi: () => { st.ai = null; go('07'); }, controls: () => go(st.motion ? '06' : '05'),
+  motion: allowMotion, motionOn: allowMotion,
+  touch: () => { st.motion = 'touch'; gyroOn = false; if (st.step !== '06') go('06'); else { push(); render(); } },
+  zoomIn: () => { st.zoom = Math.min(2.5, st.zoom + 0.5); push(); }, zoomOut: () => { st.zoom = Math.max(1, st.zoom - 0.5); push(); },
+  recenter: () => send({ t: 'btn', name: 'recenter' }),
+  offer: () => go('08'),
+  storage: (el) => { st.storage = el.dataset.v; st.storageHelp = false; render(); }, storageHelp: () => { st.storageHelp = !st.storageHelp; render(); },
+  toStorage: () => go('08'), toScreen: () => go('09'), toReview: () => go('10'), editPhone: () => { st.search = ''; go('03'); },
+  screen: (el) => { st.screen = el.dataset.v; render(); }, power: (el) => { st.power = el.dataset.v; render(); }, body: (el) => { st.body = el.dataset.v; render(); },
+  reveal: () => {
+    const tradeIn = value(st.cur, st), price = Math.max(0, nw().price - tradeIn);
+    st.offer = { tradeIn, price, code: st.offer?.code || 'DEMO-GX-' + String(Math.floor(1000 + Math.random() * 9000)), cur: curName(), next: nw().name };
+    go('11');
+  },
+  toOffer: () => go('12'), toCode: () => go('13'),
+  save: () => { try { localStorage.setItem('ib.offer', JSON.stringify({ ...st.offer, saved: Date.now() })); toast('Saved on this phone.'); } catch { toast('Saving is blocked in this browser – take a screenshot instead.'); } },
+  finish: () => {
+    if (st.offer && !saved()) ACT.save();
+    dead = true; gyroOn = false; // before go(): screen 14 renders as disconnected (no debug button); the flow message still goes out
+    go('14');
+    setTimeout(() => ws?.close(), 300); // let the TV get step 14 first, then it resets to idle with a fresh QR
+  },
+  viewSaved: () => { st.offer = saved(); if (st.offer) go('13'); }, toDone: () => go(saved() ? '14' : 'nosession'),
+  again: () => { st.help = true; render(); },
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (el && ACT[el.dataset.act]) { e.preventDefault(); ACT[el.dataset.act](el); }
+});
+
+// DEBUG (developer only, remove later): switch phone + TV to the old demo (device check, mirror, 3D compare)
+$('#debug').onclick = () => { send({ t: 'btn', name: 'debug' }); setTimeout(() => { location.href = '/legacy-control?s=' + encodeURIComponent(session); }, 150); };
+
+if (session) { connect(); render(); detect(); } else { st.step = 'nosession'; render(); }
 </script>
 </body>
 </html>

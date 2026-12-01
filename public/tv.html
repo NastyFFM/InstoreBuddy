@@ -1,392 +1,265 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>InstoreBuddy – TV</title>
+<title>Galaxy – TV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0c0f; --card:rgba(26,28,34,.82); --line:#2a2d36; --fg:#f2f3f5; --mute:#9aa0ab; --ok:#3ecf8e; }
+  /* TV · Shared display. The stage is the Figma frame (960 × 540) scaled to the screen, so positions match 1:1. */
   * { box-sizing:border-box; margin:0; }
-  html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font:20px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  #scene { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #css3d { position:fixed; inset:0; pointer-events:none; }
-  #labels div { position:fixed; transform:translateX(-50%); font-weight:600; color:var(--mute); white-space:nowrap; transition:opacity .4s; }
-  #title { position:fixed; top:3.5vh; left:0; right:0; text-align:center; font-size:clamp(24px, 2.4vw, 40px); font-weight:700; letter-spacing:-.02em; }
-  #title small { display:block; font-size:.5em; font-weight:400; color:var(--mute); letter-spacing:0; }
-  #panel { position:fixed; top:4vh; left:3vw; max-width:min(440px, 40vw); background:var(--card); backdrop-filter:blur(12px);
-    border:1px solid var(--line); border-radius:24px; padding:28px; }
-  #panel h1 { font-size:clamp(26px, 2.6vw, 40px); letter-spacing:-.02em; line-height:1.15; margin-bottom:10px; }
-  #panel p { color:var(--mute); }
-  #qr { background:#fff; border-radius:16px; padding:14px; margin-top:18px; width:fit-content; }
-  #qr svg { display:block; width:min(260px, 22vw); height:auto; }
-  .tag { display:inline-block; font-size:14px; padding:3px 10px; border-radius:99px; background:rgba(62,207,142,.15); color:var(--ok); margin-bottom:10px; }
-  .hidden { display:none !important; }
-  #status { position:fixed; right:2vw; bottom:2vh; font-size:13px; color:var(--mute); }
-
-  /* screens that sit on the virtual phones (CSS3D layer) */
-  .screen { width:100%; height:100%; overflow:hidden; background:#0e0f12; isolation:isolate; transform-style:flat;
-    -webkit-mask-image:-webkit-radial-gradient(white, black); /* Safari: keep the rounded clip inside 3D transforms */ }
-  .screen iframe { border:0; display:block; background:#0e0f12; }
-  .spec { width:100%; height:100%; padding:44px 26px; color:var(--fg); font:15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background:linear-gradient(160deg, var(--accent, #2a3550), #0e0f12 55%); }
-  .spec .who { font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:var(--mute); }
-  .spec h2 { font-size:28px; line-height:1.1; letter-spacing:-.02em; margin:6px 0 22px; }
-  .spec dl { display:grid; gap:12px; }
-  .spec dt { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); }
-  .spec dd { margin:2px 0 0; font-weight:600; }
-  .spec dd.up::after { content:" ▲ besser als deins"; color:var(--ok); font-size:12px; font-weight:600; }
+  html, body { height:100%; overflow:hidden; background:#090a10; color:#fff; font-family:Inter, system-ui, sans-serif; }
+  #stage { position:absolute; left:50%; top:50%; width:960px; height:540px; transform-origin:0 0; background:#090a10; overflow:hidden; }
+  #stage > *, .abs > * { position:absolute; }
+  .logo { left:34px; top:24px; font-weight:700; font-size:16px; line-height:1.25; }
+  .tag { left:700px; top:22px; width:225px; height:30px; padding:7px 12px; border-radius:15px; background:#20232e; color:#dddfed; font-weight:600; font-size:12px; line-height:1.25; }
+  .t { line-height:1.25; }
+  .sb { font-weight:600; } .md { font-weight:500; }
+  .img { object-fit:contain; }
+  .foot { left:36px; top:487px; width:888px; color:#b9bdcf; font-size:15px; line-height:1.25; }
+  .qr { left:46px; top:385px; width:112px; height:112px; background:#fff; padding:6px; }
+  .qr svg { width:100%; height:100%; display:block; }
+  .chip { top:479px; width:116px; height:36px; border-radius:18px; background:#20232e; color:#dddfed; font-weight:600; font-size:13px; text-align:center; line-height:36px; }
+  .chip.on { background:#343c79; color:#fff; }
+  /* silhouette for phones without a product photo */
+  .sil { display:flex; align-items:center; justify-content:center; }
+  .sil i { position:relative; width:46%; aspect-ratio:9/19; max-height:92%; background:linear-gradient(160deg,#4a4f60,#20232e); border:1px solid #5b6072; border-radius:14%/7%; }
+  .sil i::after { content:""; position:absolute; left:12%; top:6%; width:20%; height:28%; background:#0d0f16; border-radius:30px; }
+  /* moment 06: product photo with hotspots, tilt + zoom */
+  .dev { perspective:900px; overflow:hidden; } /* zoom stays inside the product area */
+  .dev .rot { position:absolute; inset:0; transition:transform .12s linear; transform-style:preserve-3d; }
+  .dev .box { position:absolute; left:50%; top:50%; height:100%; aspect-ratio:4/5; transform:translate(-50%, -50%); transition:transform .4s ease; }
+  .dev .box > .photo { width:100%; height:100%; object-fit:contain; display:block; }
+  .hs { position:absolute; width:62px; height:62px; margin:-31px; opacity:0; transition:opacity .2s; }
+  .hs.on { opacity:1; }
+  #pointer { width:14px; height:14px; margin:-7px; transition:left .06s linear, top .06s linear; z-index:5; }
+  @media (prefers-reduced-motion: no-preference) {
+    .halo { animation:breathe 3s ease-in-out infinite; } @keyframes breathe { 50% { transform:scale(1.05); opacity:.8; } }
+    .fade { animation:fade .5s ease both; } @keyframes fade { from { opacity:0; } }
+  }
+  #status { position:fixed; right:12px; bottom:8px; font-size:12px; color:#626675; }
 </style>
-<script type="importmap">{ "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
-<canvas id="scene"></canvas>
-<div id="css3d"></div>
-<div id="labels"></div>
-<div id="title" class="hidden"></div>
-<section id="panel"></section>
+<div id="stage"></div>
 <div id="status"></div>
 
 <script type="module">
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
+import { NEW, FEATURES, fmt, age } from './flow-data.js';
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? '–').replace(/[<&]/g, (c) => ({ '<': '&lt;', '&': '&amp;' }[c]));
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[<&]/g, (c) => ({ '<': '&lt;', '&': '&amp;' }[c]));
+const F = '/assets/figma/';
+const DISPLAY = new URLSearchParams(location.search).get('display') || '04'; // shown on TV and phone ("Display 04")
 
-// Demo line-up. ponytail: hand-entered from Samsung/GSMArena/press (Dec 2026); check against the official spec sheet before going live.
-const DEMO = [
-  { n: 'Galaxy S26', inch: 6.3, res: [1080, 2340], hz: 120, chip: 'Exynos 2600 (EU) / Snapdragon 8 Elite Gen 5', cams: '50 + 12 + 10 MP (3× Zoom)',
-    bat: '4.300 mAh', ram: '12 GB', year: 2026, upd: 2033, color: 0x2b2d31, accent: '#2a3550', cam: { type: 'galaxy', n: 3 } },
-  { n: 'Galaxy S26 Ultra', inch: 6.9, res: [1440, 3120], hz: 120, chip: 'Snapdragon 8 Elite Gen 5 for Galaxy', cams: '200 + 50 + 50 (5×) + 10 MP (3×)',
-    bat: '5.000 mAh · 60 W', ram: '12 / 16 GB', year: 2026, upd: 2033, color: 0x8d95a6, accent: '#4a3a78', cam: { type: 'ultra', n: 3 } },
-];
-const K = 0.25; // world units per inch of screen diagonal → phones keep their real size relation
+// ---- stage scaling
+function fit() { const s = Math.min(innerWidth / 960, innerHeight / 540); $('#stage').style.transform = `scale(${s}) translate(-50%, -50%)`; }
+addEventListener('resize', fit); fit();
 
-// ---- renderers: WebGL draws the phone bodies, CSS3D puts live HTML (mirror / spec sheets) onto their screens
-const renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-const css = new CSS3DRenderer();
-// CSS3D treats world units as CSS pixels. Our phones are ~1 unit tall, so screens would be sub-pixel elements under an
-// extreme perspective and Chrome/Safari clip them wrongly (blue bands, half-visible sheets). The CSS layer therefore
-// runs in its own scene, scaled up by CSS_S, with a camera that mirrors the WebGL one.
-const CSS_S = 500, cssScene = new THREE.Scene(), cssCam = new THREE.PerspectiveCamera(30, 1, 1, 1e6);
-$('css3d').appendChild(css.domElement);
-const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-const key = new THREE.DirectionalLight(0xffffff, 1.2);
-key.position.set(3, 4, 5);
-scene.add(key, new THREE.AmbientLight(0xffffff, 0.15));
+// ---- building blocks (Figma coordinates)
+const at = (l, t, w, h) => `left:${l}px;top:${t}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}`;
+const txt = (l, t, w, size, color, html, cls = '') => `<p class="t ${cls}" style="${at(l, t, w)}font-size:${size}px;color:${color}">${html}</p>`;
+const head = (tag) => `<p class="logo">SAMSUNG</p><p class="tag">${esc(tag)}</p>`;
+const photo = (src, l, t, w, h) => src ? `<img class="img" src="${src}" style="${at(l, t, w, h)}" alt="">` : `<div class="sil" style="${at(l, t, w, h)}"><i></i></div>`;
+const qrBox = () => { const q = qrcode(0, 'M'); q.addData(`${base}/control?s=${encodeURIComponent(sessionId)}`); q.make(); return `<div class="qr">${q.createSvgTag({ cellSize: 3, margin: 0 })}</div>`; };
+const ultra = NEW.s26u;
+const nw = () => NEW[flow?.newKey || 's26u'];
 
-// Generic phone: body sized around a screen of w × h world units. ponytail: placeholder geometry, real .glb later.
-// cam: { type: 'galaxy' | 'ultra' | 'island', n } – camera layout on the back
-function makePhone(w, h, color, el, elW, cam = { type: 'galaxy', n: 3 }) {
-  const g = new THREE.Group(), bez = 0.035, r = Math.min(w, h) * 0.12, W = w + 2 * bez, H = h + 2 * bez;
-  const metal = new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.15 });
-  g.add(new THREE.Mesh(new RoundedBoxGeometry(W, H, 0.085, 6, r), metal));
-  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.1 }));
-  glass.position.z = 0.0435;
-  g.add(glass);
-  addCameras(g, W, H, metal, cam);
-  // The CSS3D element is a plain wrapper; clipping + rounded corners live one level in. Putting overflow/radius/
-  // backface-visibility on the transformed element itself makes Safari render the content as a separate, wrongly
-  // projected 3D plane (the "blue areas" bug).
-  el.classList.add('screen');
-  el.style.borderRadius = `${(r / w) * elW * 0.8}px`;
-  const wrap = document.createElement('div');
-  wrap.style.width = el.style.width; wrap.style.height = el.style.height;
-  wrap.appendChild(el);
-  const o = new CSS3DObject(wrap);
-  cssScene.add(o); // follows the phone each frame, see syncCss()
-  g.userData = { w: w + 2 * bez, h: h + 2 * bez, css: o, cssScale: w / elW };
-  return g;
-}
-// Back cameras. Galaxy (per the Figma product visuals): no camera island, each lens is its own raised metal ring in
-// a vertical column top left; flash to the right of the top lens. Ultra adds a small periscope lens above the flash and
-// a laser-AF dot next to the middle lens. 'island' = generic square bump (used for the visitor's iPhone).
-const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x07080b, metalness: 0.2, roughness: 0.04, clearcoat: 1 });
-const flashMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 0.25, roughness: 0.4 });
-const BACK = -0.0425; // back face of the 0.085-deep body
-function disc(g, x, y, radius, depth, mat, base = BACK) {
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 40), mat);
-  m.rotation.x = Math.PI / 2;
-  m.position.set(x, y, base - depth / 2);
-  g.add(m);
-}
-function lens(g, x, y, radius, ring, base = BACK) {
-  disc(g, x, y, radius, 0.022, ring, base); // metal ring
-  disc(g, x, y, radius * 0.74, 0.026, lensGlass, base); // glass, sits slightly prouder than the ring
-}
-function addCameras(g, W, H, metal, cam) {
-  const hsl = metal.color.getHSL({}); // lens rings: same hue as the body, light enough to read on dark phones
-  const ring = new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setHSL(hsl.h, hsl.s * 0.8, Math.max(hsl.l + 0.12, 0.4)), metalness: 0.9, roughness: 0.25 });
-  if (cam.type === 'island') {
-    const bw = W * 0.4, bump = new THREE.Mesh(new RoundedBoxGeometry(bw, bw, 0.03, 4, bw * 0.18), metal);
-    bump.position.set(W / 2 - bw / 2 - 0.07, H / 2 - bw / 2 - 0.07, BACK - 0.012); // top left seen from the back
-    g.add(bump);
-    const spots = cam.n >= 3 ? [[0.25, 0.25], [0.25, -0.25], [-0.22, 0]] : cam.n === 2 ? [[0.22, 0.22], [0.22, -0.22]] : [[0.22, 0.22]];
-    const top = BACK - 0.027; // outer face of the island
-    for (const [x, y] of spots) lens(g, bump.position.x + x * bw, bump.position.y + y * bw, bw * 0.19, ring, top);
-    disc(g, bump.position.x - 0.22 * bw, bump.position.y + 0.3 * bw, bw * 0.06, 0.006, flashMat, top);
-    return;
-  }
-  const ultra = cam.type === 'ultra', rad = W * (ultra ? 0.105 : 0.095), step = rad * 2.3;
-  // model x points right when you look at the SCREEN, so "top left seen from the back" is +x here
-  const x0 = W / 2 - W * 0.21, y0 = H / 2 - W * 0.21, x1 = x0 - rad * 2.05;
-  for (let i = 0; i < Math.max(1, cam.n || 3); i++) lens(g, x0, y0 - i * step, rad, ring);
-  if (ultra) {
-    lens(g, x1, y0 + rad * 0.15, rad * 0.5, ring); // periscope
-    disc(g, x1, y0 - rad * 1.05, rad * 0.24, 0.012, flashMat);
-    disc(g, x1, y0 - step, rad * 0.28, 0.012, lensGlass); // laser AF
-  } else {
-    disc(g, x1 + rad * 0.2, y0, rad * 0.26, 0.012, flashMat);
-  }
-}
+// ---- TV screens per moment
+const OWNERS = ['Galaxy S21', 'Galaxy S22', 'Galaxy S23', 'Galaxy S24'];
+let ownerIdx = 1;
+const PRIVATE_SUB = { '08': 'A few quick questions on your phone.', '09': 'You’re a step closer to your personal offer.', '10': 'Review your details. Your offer is next.' };
 
-// remove a phone for good: GPU buffers + its screen element (CSS3D only cleans up objects removed directly)
-function drop(p) {
-  if (!p) return;
-  scene.remove(p);
-  p.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
-  cssScene.remove(p.userData.css); // CSS3DObject removes its element from the DOM on 'removed'
-  p.userData.css.element.remove();
+function idle() {
+  return `${head('Ready to connect')}
+    ${txt(42, 86, 500, 21, '#d6d2ff', `Own a ${OWNERS[ownerIdx]}?`, 'md fade')}
+    ${txt(42, 125, 540, 48, '#fff', 'Your next Galaxy.<br>Your personal offer.', 'sb')}
+    ${txt(44, 271, 450, 21, '#d7d8e5', 'compare your current phone with the new one and receive your personal galaxy offer.')}
+    ${photo(ultra.img, 570, 60, 330, 410)}
+    ${sessionId ? qrBox() : ''}
+    ${txt(176, 413, 370, 17, '#fff', 'Scan with your phone<br>Compare. Explore. Get your offer.')}`;
 }
-const dims = (inch, aspect) => { const d = inch * K, h = d / Math.hypot(1, aspect); return [h * aspect, h]; }; // aspect = w/h
+function compare(withChips) { // moments 02 + 04: same positions, chips added at 04
+  const c = flow.cur || {}, a = age(c);
+  return `${head(withChips ? 'Choose a feature' : `Connected · Display ${DISPLAY}`)}
+    ${txt(36, 101, 250, 22, '#fff', `Your ${esc(c.name || 'phone')}`, 'sb')}
+    ${txt(314, 101, 270, 22, '#d6d2ff', esc(nw().name), 'sb')}
+    ${photo(c.img, 38, 150, 244, 281)}
+    ${photo(nw().img, 308, 144, 238, 314)}
+    ${txt(590, 120, 350, 33, '#fff', 'Your new Galaxy<br>could cost')}
+    <p class="t sb" style="${at(588, 219, 350)}font-size:82px;line-height:1.2;color:#d6d2ff">${flow.indicative != null ? fmt(flow.indicative) : 'XX€'}</p>
+    <p class="t" style="${at(594, 329, 340)}font-size:19px;line-height:1.2;color:#e0e1ed">(when you trade in your current phone)</p>
+    <p class="t" style="${at(594, 412, 340)}font-size:13px;line-height:1.2;color:#b9bdcf">Indicative price only. Confirm storage, condition and eligibility on your phone for your personal offer.</p>
+    ${withChips
+      ? ['Display', 'Camera', 'Battery', 'Galaxy AI', 'More'].map((n, i) => `<p class="chip" style="left:${36 + i * 128}px">${n}</p>`).join('') + txt(704, 490, 222, 14, '#b9bdcf', 'Choose on your phone →')
+      : (a != null && a >= 1 ? `<p class="t" style="${at(38, 443, 340)}font-size:19px;line-height:1.2;color:#e0e1ed">Did you know: Your phone will celebrate its ${ordinal(a + 1)} birthday this year!</p>` : '')
+        + `<p class="t" style="${at(36, 499, 888)}font-size:12px;color:#b9bdcf">Not your phone? Change the model on your phone.</p>`}`;
+}
+const ordinal = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 
-// ---- spec sheets (same layout for every phone so they compare at a glance)
-const SPEC_W = 360;
-function specSheet(rows, who, name, accent, aspect) {
-  const el = document.createElement('div');
-  el.style.width = SPEC_W + 'px'; el.style.height = Math.round(SPEC_W / aspect) + 'px';
-  el.innerHTML = `<div class="spec" style="--accent:${accent}"><div class="who">${esc(who)}</div><h2>${esc(name)}</h2><dl>${
-    rows.map(([k, v, up]) => `<div><dt>${esc(k)}</dt><dd class="${up ? 'up' : ''}">${esc(v)}</dd></div>`).join('')}</dl></div>`;
-  return el;
+function find() {
+  return `${head(`Connected · Display ${DISPLAY}`)}
+    ${txt(50, 140, 600, 53, '#fff', 'Find your phone.<br>Meet your next one.', 'sb')}
+    ${txt(52, 285, 540, 24, '#c8cbd9', 'Choose your current model on your phone.')}
+    ${photo(ultra.img, 620, 90, 250, 350)}
+    <p class="t" style="${at(36, 482, 888)}font-size:15px;color:#b9bdcf">Your search stays on your phone.</p>`;
 }
-function userFacts(d) {
-  const s = d.sig || {}, [w, h] = s.screen || [0, 0], dpr = s.dpr || 1;
-  return {
-    name: d.confirmed || d.model?.n || d.name || (d.candidates?.length ? d.candidates.join(' / ') : 'Dein Handy'),
-    px: [Math.round(w * dpr), Math.round(h * dpr)], hz: s.refreshHz || null, year: d.model?.y || null,
-    // ponytail: inch estimate from CSS size (iOS ~153 pt/inch, Android ~150 dp/inch); a device DB gives the real value
-    inch: Math.hypot(w, h) / (s.isIPhone ? 153 : 150), aspect: w && h ? w / h : 9 / 19.5,
-    chip: d.model?.chip || (s.gpu ? s.gpu.replace(/^ANGLE \(|\)$/g, '') : null),
-    cams: s.cams ? `${s.cams} Rückkamera${s.cams > 1 ? 's' : ''}` : null, ram: s.memoryGB ? `≥ ${s.memoryGB} GB` : null,
-  };
+function calibrate() {
+  return `${head(`${FEATURES[flow.feature].label} · Getting ready`)}
+    ${txt(50, 104, 860, 44, '#fff', 'Point your phone here.', 'sb')}
+    ${txt(52, 169, 800, 22, '#c8cbd9', 'Line up the target, then tap “I’m ready” on your phone.')}
+    <img class="halo" src="${F}calib-outer.svg" style="${at(386, 230, 172, 172)}" alt="">
+    <img src="${F}calib-inner.svg" style="${at(416, 260, 112, 112)}" alt="">
+    <img src="${F}target-tv.svg" style="${at(443, 287, 58, 58)}" alt="">
+    <p class="foot">No motion access? Your touch controls work just as well.</p>`;
 }
-const userRows = (u) => [['Display', `~${u.inch.toFixed(1)}″ · ${u.px.join(' × ')} px`], ['Bildwiederholrate', u.hz ? `${u.hz} Hz` : '–'],
-  ['Chip', u.chip || '–'], ['Kameras', u.cams || '–'], ['Akku', '–'], ['RAM', u.ram || '–'], ['Erschienen', u.year || '–']];
-const demoRows = (m, u) => [
-  ['Display', `${m.inch}″ · ${m.res.join(' × ')} px`, u && m.res[0] * m.res[1] > u.px[0] * u.px[1]],
-  ['Bildwiederholrate', `${m.hz} Hz`, u?.hz && m.hz > u.hz + 5], ['Chip', m.chip], ['Kameras', m.cams], ['Akku', m.bat], ['RAM', m.ram],
-  ['Erschienen', `${m.year} · Updates bis ${m.upd}`, u?.year && m.year > u.year]];
-
-// ---- scene content
-let user = null, mirror = null; // the visitor's virtual phone + its mirror iframe
-let demos = [];
-function buildDemos(u) {
-  demos.forEach(drop);
-  demos = DEMO.map((m) => {
-    const aspect = m.res[0] / m.res[1], [w, h] = dims(m.inch, aspect);
-    const p = makePhone(w, h, m.color, specSheet(demoRows(m, u), u ? 'Zum Vergleich' : 'Neu', m.n, m.accent, aspect), SPEC_W, m.cam);
-    p.userData.label = m.n;
-    scene.add(p);
-    return p;
-  });
+function live() { // moment 06: old left, new right; pointer + hotspots on the new device
+  const f = FEATURES[flow.feature], c = flow.cur || {}, n = nw(), hs = flow.feature === 'camera' ? n.hotspots : [];
+  const focus = hs.find((h) => h.id === focused) || hs[0];
+  const rightVal = focus ? focus.value : f.right ? f.right(n) : '–', rightLabel = focus ? focus.label : f.leftLabel;
+  return `${head(`${f.label} · Live control`)}
+    ${txt(38, 76, 850, 38, '#fff', f.title, 'sb')}
+    <div style="${at(456, 142, 1, 300)}background:#353a50"></div>
+    ${txt(40, 143, 350, 24, '#fff', esc(c.name || 'Your phone'), 'sb')}
+    ${txt(505, 143, 400, 24, '#fff', esc(n.name), 'sb')}
+    ${photo(c.img, 200, 202, 182, 230)}
+    <div class="dev" id="dev" style="${at(660, 176, 250, 295)}"><div class="rot" id="rot"><div class="box" id="box">${n.img ? `<img class="photo" src="${n.img}" alt="">` : '<div class="sil" style="width:100%;height:100%"><i></i></div>'}
+      ${hs.map((h) => `<img class="hs${focus === h ? ' on' : ''}" data-id="${h.id}" src="${F}hotspot-ring.svg" style="left:${h.x * 100}%;top:${h.y * 100}%" alt="">`).join('')}</div></div></div>
+    ${txt(42, 247, 205, 42, '#fff', esc(f.left(c)), 'sb')}
+    ${txt(44, 308, 200, 18, '#b9bdcf', esc(f.leftLabel))}
+    <p class="t sb" style="${at(500, 215, 145, 30)}padding:7px 12px;border-radius:15px;background:#343c79;font-size:12px">${esc(rightLabel)}</p>
+    ${txt(502, 274, 220, 42, '#fff', esc(rightVal), 'sb')}
+    ${txt(504, 335, 200, 18, '#d6d2ff', esc(rightLabel))}
+    <img id="pointer" src="${F}pointer.svg" style="left:${ptr.x}px;top:${ptr.y}px" alt="">
+    <p class="foot">${focus ? `${esc(focus.label)} selected  •  Point to another area to explore  •  ` : ''}Illustrative device specifications</p>`;
 }
-let lastUi = null;
-function buildUser(d) {
-  drop(user);
-  const u = userFacts(d), [w, h] = dims(u.inch, u.aspect), [cw, ch] = d.sig.screen;
-  // the screen holds two faces: the live mirror of the visitor's page, and a spec sheet for the comparison
-  const el = document.createElement('div');
-  el.style.width = cw + 'px'; el.style.height = ch + 'px';
-  mirror = document.createElement('iframe');
-  mirror.src = '/control?mirror';
-  mirror.width = cw; mirror.height = ch;
-  mirror.onload = () => { post(d); if (lastUi) { fitMirror(lastUi); post(lastUi); } };
-  const sheet = specSheet(userRows(u), 'Dein Handy', u.name, '#3a3f4b', u.aspect);
-  sheet.style.width = cw + 'px'; sheet.style.height = ch + 'px';
-  sheet.classList.add('hidden');
-  el.append(mirror, sheet);
-  // visitor's phone: iPhone keeps a square camera island, everything else gets the Galaxy-style column
-  user = makePhone(w, h, 0x1c1d21, el, cw, { type: d.sig.isIPhone ? 'island' : 'galaxy', n: d.sig.cams || 3 });
-  user.userData.label = 'Dein Handy';
-  user.userData.sheet = sheet;
-  user.position.set(0, -4, 0); // flies in from below
-  scene.add(user);
-  buildDemos(u);
+function aiGuide() {
+  const f = FEATURES[flow.feature], g = flow.guidance || f.a;
+  return `${head(`${f.label} · AI guide`)}
+    ${txt(42, 82, 870, 36, '#fff', 'Make sense of the difference.', 'sb')}
+    <img src="${F}icon-ai-tv.svg" style="${at(44, 160, 38, 38)}" alt="">
+    ${txt(99, 162, 720, 25, '#d6d2ff', `Your ${f.label.toLowerCase()}, explained.`, 'sb')}
+    <div class="abs" style="${at(42, 230, 570, 198)}background:#171b2d;border-radius:22px">
+      ${txt(24, 25, 520, 27, '#fff', esc(g[0]), 'sb')}${txt(24, 109, 520, 20, '#cacde0', esc(g[1]))}</div>
+    ${photo(nw().img, 663, 153, 235, 285)}
+    <p class="foot">AI-generated guidance  •  Based on approved product information</p>`;
 }
-// The mirror shows exactly the visitor's visible page area (innerWidth × innerHeight), not the whole screen:
-// outside fullscreen the browser bars take part of the real screen. ponytail: bar split is a guess –
-// iPhone Safari: status bar on top (~54 pt), address bar at the bottom; Android Chrome: bars on top, slim nav bar below.
-function fitMirror(m) {
-  if (!mirror || !m.w || !m.h || !device?.sig?.screen) return;
-  const [, sh] = device.sig.screen, gap = Math.max(0, sh - m.h);
-  mirror.width = m.w; mirror.height = Math.min(m.h, sh);
-  mirror.style.marginTop = (device.sig.isIPhone ? Math.min(gap, 54) : Math.max(0, gap - 20)) + 'px';
+function privateOffer(sub) {
+  return `${head('Offer · Private on phone')}
+    <img src="${F}icon-lock-tv.svg" style="${at(46, 105, 30, 30)}" alt="">
+    ${txt(46, 160, 560, 49, '#fff', 'Your next Galaxy<br>starts with this one.', 'sb')}
+    ${txt(48, 315, 510, 23, '#c8cbd9', sub)}
+    ${photo(nw().img, 600, 78, 290, 375)}
+    <p class="t" style="${at(46, 481, 860)}font-size:16px;color:#b9bdcf">Only you can see your answers and your personal offer.</p>`;
 }
-const post = (m) => mirror?.contentWindow?.postMessage(m, location.origin);
-
-// ---- modes: idle (S26 line-up spins), mirror (your phone, frontal, live), compare (all three follow your phone)
-let mode = 'idle';
-function setMode(m) {
-  mode = m;
-  if (user) { user.userData.sheet.classList.toggle('hidden', m !== 'compare'); mirror.classList.toggle('hidden', m === 'compare'); }
-  $('title').classList.toggle('hidden', m === 'idle');
-  $('title').innerHTML = m === 'mirror' ? 'Das ist dein Handy<small>Alles, was du auf deinem Handy machst, passiert auch hier.</small>'
-    : 'Dreh dein Handy<small>Links dein Handy, daneben die neue Galaxy S26 Serie.</small>';
-  $('panel').classList.toggle('hidden', m !== 'idle');
+function reveal() {
+  return `${head('Your offer is ready')}
+    <img class="halo" src="${F}reward-outer.svg" style="${at(570, 90, 340, 340)}" alt="">
+    <img src="${F}reward-inner.svg" style="${at(615, 135, 250, 250)}" alt="">
+    <img src="${F}icon-ai-reward-tv.svg" style="${at(694, 214, 92, 92)}" alt="">
+    ${txt(48, 149, 575, 56, '#fff', 'Your Galaxy<br>moment is here.', 'sb')}
+    ${txt(51, 317, 590, 23, '#d0d1e7', 'Discover your personal offer on your phone.')}
+    <p class="foot">Your personal value stays on your phone.</p>`;
+}
+function offerReady() {
+  return `${head('Private offer ready')}
+    ${txt(46, 147, 575, 58, '#fff', 'Made personal.<br>Kept private.', 'sb')}
+    ${txt(49, 316, 570, 25, '#d0d1e7', 'Your Galaxy offer is on your phone.')}
+    ${photo(nw().img, 620, 88, 270, 365)}
+    <p class="foot">Save your offer, then speak to a store employee.</p>`;
+}
+function nextStep() {
+  return `${head('Ready for the next step')}
+    ${txt(45, 134, 650, 54, '#fff', 'Your next step?<br>A store employee.', 'sb')}
+    ${txt(49, 295, 650, 25, '#d0d1e7', '1  Save your personal offer<br>2  Show it on your phone<br>3  Confirm your trade-in in store')}
+    <img src="${F}check-tv-big.svg" style="${at(756, 190, 105, 105)}" alt="">
+    <p class="foot">Your personal code is visible only on your phone.</p>`;
 }
 
-function layout() { // target position for every phone + camera distance that fits them
-  const row = mode === 'idle' ? demos : mode === 'mirror' ? [user] : [user, ...demos];
-  const gap = 0.55, total = row.reduce((s, p) => s + p.userData.w, 0) + gap * (row.length - 1);
-  let x = -total / 2;
-  const targets = new Map();
-  for (const p of row) { targets.set(p, x + p.userData.w / 2); x += p.userData.w + gap; }
-  const hMax = Math.max(...row.map((p) => p.userData.h)), t = Math.tan((camera.fov * Math.PI) / 360);
-  const z = Math.max((hMax * (mode === 'mirror' ? 1.5 : 1.55)) / 2 / t, (total * 1.15) / 2 / t / camera.aspect);
-  return { targets, z };
+function render() {
+  const s = phone && flow ? flow.step : 'idle';
+  $('#stage').innerHTML =
+    s === '02' && flow.cur ? compare(false) : s === '04' && flow.cur ? compare(true) : s === '03' ? find()
+    : s === '05' ? calibrate() : s === '06' ? live() : s === '07' ? aiGuide()
+    : PRIVATE_SUB[s] ? privateOffer(PRIVATE_SUB[s]) : s === '11' ? reveal() : s === '12' ? offerReady() : s === '13' ? nextStep()
+    : idle();
+  applyDevice();
 }
+setInterval(() => { if (!(phone && flow)) { ownerIdx = (ownerIdx + 1) % OWNERS.length; render(); } }, 4000); // idle: "Own a Galaxy S2x?"
 
-// device orientation → quaternion (three's old DeviceOrientationControls maths); yaw0 = "where I started" is the front
-const D = Math.PI / 180, zee = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
-const target = new THREE.Quaternion(), tmp = new THREE.Quaternion(), euler = new THREE.Euler(), ident = new THREE.Quaternion();
-let orient = null, orientAt = 0, yaw0 = null;
+// ---- moment 06 live control: orientation (or touch pad) moves the pointer, tilt rotates, zoom scales
+const D = 40, ptr = { x: 784, y: 323 }; // degrees of yaw/pitch that cover the whole screen width/height
+let focused = null, zero = null, last = null;
 function onOrient(m) {
-  if (![m.a, m.b, m.g].every(Number.isFinite)) return;
-  if (yaw0 === null) yaw0 = m.a;
-  orient = m; orientAt = performance.now();
-  euler.set(m.b * D, (m.a - yaw0) * D, -m.g * D, 'YXZ');
-  target.setFromEuler(euler).multiply(q1).multiply(tmp.setFromAxisAngle(zee, -(m.o || 0) * D));
-}
-
-function resize() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  css.setSize(innerWidth, innerHeight);
-  camera.aspect = cssCam.aspect = innerWidth / innerHeight;
-  cssCam.updateProjectionMatrix();
-  camera.updateProjectionMatrix();
-}
-addEventListener('resize', resize);
-resize();
-buildDemos(null);
-camera.position.z = 8;
-
-const spin = new THREE.Quaternion(), v = new THREE.Vector3(), n = new THREE.Vector3(), toCam = new THREE.Vector3();
-// copy each phone's screen pose (0.045 in front of the body) and the camera into the scaled CSS scene
-const screenOffset = new THREE.Vector3(0, 0, 0.045);
-function syncCss() {
-  for (const p of [user, ...demos].filter(Boolean)) {
-    const o = p.userData.css;
-    p.updateMatrixWorld();
-    o.position.copy(screenOffset).applyMatrix4(p.matrixWorld).multiplyScalar(CSS_S);
-    o.quaternion.copy(p.quaternion);
-    o.scale.setScalar(p.userData.cssScale * CSS_S);
+  if (flow?.step !== '06') return;
+  if (m.pad) { ptr.x = 785 + m.pad[0] * 170; ptr.y = 323 + m.pad[1] * 170; }
+  else if ([m.a, m.b, m.g].every(Number.isFinite)) {
+    last = m;
+    if (!zero) zero = m;
+    const dyaw = ((m.a - zero.a + 540) % 360) - 180; // turning left raises alpha
+    ptr.x = Math.max(10, Math.min(950, 785 - (dyaw / D) * 480));
+    ptr.y = Math.max(10, Math.min(530, 323 - ((m.b - zero.b) / D) * 270));
   }
-  cssCam.position.copy(camera.position).multiplyScalar(CSS_S);
-  cssCam.quaternion.copy(camera.quaternion);
+  applyDevice();
 }
-let lastT = 0;
-// easing per frame, scaled to real time so transitions take the same time at 30 or 120 fps
-const ease = (k, dt) => 1 - Math.pow(1 - k, dt * 60);
-renderer.setAnimationLoop((t) => {
-  const dt = Math.min(0.1, (t - lastT) / 1000 || 0.016); lastT = t;
-  const { targets, z } = layout(), live = mode === 'compare' && performance.now() - orientAt < 1000;
-  camera.position.z += (z - camera.position.z) * ease(0.06, dt);
-  spin.setFromEuler(euler.set(0.15 * Math.sin(t / 1700), t / 2400, 0));
-  let labels = '';
-  for (const p of [user, ...demos].filter(Boolean)) {
-    const tx = targets.get(p), on = tx !== undefined;
-    p.position.x += ((on ? tx : p.position.x) - p.position.x) * ease(0.08, dt);
-    p.position.y += ((on ? 0 : -5) - p.position.y) * ease(0.08, dt);
-    p.visible = on || p.position.y > -4.5;
-    // CSS3D checks its own flag (not the parent's), and backface-visibility doesn't hold in Chrome's CSS3D layer:
-    // hide the screen as soon as it faces away from the camera
-    p.userData.css.visible = p.visible && n.set(0, 0, 1).applyQuaternion(p.quaternion).dot(toCam.subVectors(camera.position, p.position)) > 0;
-    const goal = mode === 'mirror' ? ident : live ? target : mode === 'compare' ? ident : spin;
-    p.quaternion.slerp(goal, ease(live ? 0.25 : 0.06, dt));
-    if (on) { // label under the phone, projected to screen pixels
-      v.set(p.position.x, p.position.y - p.userData.h / 2 - 0.12, 0).project(camera);
-      labels += `<div style="left:${(v.x + 1) * 50}vw;top:${(1 - v.y) * 50}vh">${esc(p.userData.label)}</div>`;
-    }
+function applyDevice() {
+  const p = $('#pointer'), rot = $('#rot'), box = $('#box');
+  if (!p) return;
+  p.style.left = ptr.x + 'px'; p.style.top = ptr.y + 'px';
+  if (last && zero && flow.motion === 'motion') rot.style.transform = `rotateY(${Math.max(-35, Math.min(35, last.g - zero.g))}deg) rotateX(${Math.max(-20, Math.min(20, (last.b - zero.b) * -0.4))}deg)`;
+  // hotspot under the pointer → focus (keeps the last one when pointing elsewhere)
+  // nearest hotspot within reach (lenses sit ~28 px apart, so "first within radius" would always pick the same one)
+  const dev = $('#dev').getBoundingClientRect(), s = dev.width / 250;
+  let hit = null, best = 30;
+  for (const h of document.querySelectorAll('.hs')) {
+    const r = h.getBoundingClientRect(), d = Math.hypot((r.left + r.width / 2 - dev.left) / s + 660 - ptr.x, (r.top + r.height / 2 - dev.top) / s + 176 - ptr.y);
+    if (d < best) { best = d; hit = h; }
   }
-  $('labels').innerHTML = labels;
-  renderer.render(scene, camera);
-  syncCss();
-  css.render(cssScene, cssCam);
-});
+  if (hit && hit.dataset.id !== focused) { focused = hit.dataset.id; render(); return; }
+  const h = nw().hotspots.find((x) => x.id === focused) || nw().hotspots[0];
+  box.style.transformOrigin = h && flow.feature === 'camera' ? `${h.x * 100}% ${h.y * 100}%` : '50% 50%';
+  box.style.transform = `translate(-50%, -50%) scale(${flow.zoom || 1})`;
+}
 
-// ---- connection: same pattern as MarshallMission (session kept in localStorage, 1 s reconnect)
+// ---- connection (same pattern as MarshallMission: session in localStorage, 1 s reconnect)
 const KEY = 'ib.tv.session';
-let ws, sessionId = '', base = location.origin, phone = false, device = null, replaced = false, goneTimer = 0;
+let ws, sessionId = '', base = location.origin, phone = false, flow = null, replaced = false, goneTimer = 0;
 try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
-
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=tv&s=${encodeURIComponent(sessionId)}`);
-  ws.onopen = () => { $('status').textContent = ''; };
+  ws.onopen = () => { $('#status').textContent = ''; };
   ws.onmessage = (e) => { try { handle(JSON.parse(e.data)); } catch {} };
-  ws.onclose = () => { $('status').textContent = 'Server getrennt, verbinde neu …'; if (!replaced) setTimeout(connect, 1000); };
+  ws.onclose = () => { $('#status').textContent = 'Reconnecting …'; if (!replaced) setTimeout(connect, 1000); };
 }
+const send = (m) => ws?.readyState === WebSocket.OPEN && ws.send(JSON.stringify(m));
+// moment 14: the session ends → forget it and reconnect, so the next visitor gets a fresh QR
+function freshSession() { phone = false; flow = null; sessionId = ''; try { localStorage.removeItem(KEY); } catch {} ws.close(); render(); }
 
 function handle(m) {
   if (m.t === 'orient') return onOrient(m);
-  if (m.t === 'ui') { if (m.view) lastUi = { ...lastUi, ...m, tap: undefined }; fitMirror(m); return post(m); }
   if (m.t === 'base') base = m.url;
   else if (m.t === 'session') { sessionId = m.id; try { localStorage.setItem(KEY, m.id); } catch {} }
   else if (m.t === 'phone') {
     clearTimeout(goneTimer);
-    if (m.connected) { phone = true; if (m.newPlayer) reset(); }
-    else goneTimer = setTimeout(() => { phone = false; reset(); render(); }, 5000); // grace for a short reconnect
+    if (m.connected) { phone = true; if (m.newPlayer) flow = null; send({ t: 'state', display: DISPLAY }); }
+    else goneTimer = setTimeout(() => { phone = false; flow = null; render(); }, 5000); // grace for a short reconnect
   }
-  else if (m.t === 'device') {
-    const sameShape = device && String(device.sig?.screen) === String(m.sig?.screen) && device.confirmed === m.confirmed && device.name === m.name;
-    device = m;
-    if (!sameShape) buildUser(m); else post(m);
-    if (mode === 'idle') setMode('mirror');
+  else if (m.t === 'flow') {
+    if (m.step === '14') return freshSession();
+    if (m.step !== flow?.step) { zero = null; last = null; focused = null; }
+    flow = m;
   }
-  else if (m.t === 'btn' && m.name === 'gyro') { yaw0 = null; if (device) setMode('compare'); }
-  else if (m.t === 'btn' && m.name === 'back') { if (device) setMode('mirror'); }
-  else if (m.t === 'btn' && m.name === 'recenter') yaw0 = orient ? orient.a : null;
-  else if (m.t === 'replaced') { replaced = true; $('status').textContent = 'Diese TV-Seite läuft jetzt in einem anderen Fenster.'; }
+  else if (m.t === 'btn' && m.name === 'recenter') { zero = last; ptr.x = 785; ptr.y = 323; }
+  else if (m.t === 'btn' && m.name === 'debug') { location.href = '/legacy-tv'; return; } // DEBUG: old demo (remove later)
+  else if (m.t === 'replaced') { replaced = true; $('#status').textContent = 'This TV page is now open in another window.'; }
   render();
 }
-function reset() {
-  device = null; yaw0 = null; orientAt = 0; lastUi = null;
-  drop(user); user = null; mirror = null;
-  buildDemos(null);
-  setMode('idle');
-}
 
-function render() {
-  if (mode !== 'idle') return;
-  if (!phone) {
-    const qr = qrcode(0, 'M');
-    qr.addData(`${base}/control?s=${encodeURIComponent(sessionId)}`);
-    qr.make();
-    $('panel').innerHTML = `<h1>Vergleich dein Handy mit der neuen Galaxy S26 Serie</h1><p>Scanne den Code mit deiner Handykamera.</p><div id="qr">${qr.createSvgTag({ cellSize: 4, margin: 2 })}</div>`;
-  } else {
-    $('panel').innerHTML = '<span class="tag">verbunden</span><h1>Hallo!</h1><p>Starte auf deinem Handy den Check – gleich erscheint es hier.</p>';
-  }
-}
-
-setMode('idle');
 render();
-window.ib = { handle }; // debug: ib.handle({ t: 'orient', a: 0, b: 90, g: 0 })
-// /?demo = comparison view without a phone (fake Galaxy S24 Ultra, slow sway) – for layout checks in any browser
-if (new URLSearchParams(location.search).has('demo')) {
-  handle({ t: 'phone', connected: true });
-  handle({ t: 'device', name: 'Galaxy S24 Ultra (SM-S928B)', confirmed: null, candidates: [], model: null,
-    sig: { screen: [384, 832], dpr: 2.8125, refreshHz: 60, isIPhone: false, gpu: 'Adreno (TM) 750', memoryGB: 8 } });
-  handle({ t: 'btn', name: 'gyro' });
-  setInterval(() => { const s = performance.now() / 1000; handle({ t: 'orient', a: 25 * Math.sin(s * 0.7), b: 65 + 20 * Math.sin(s * 0.5), g: -20 * Math.sin(s * 0.9), o: 0 }); }, 33);
-} else connect();
+connect();
+window.ib = { handle }; // debug: ib.handle({ t: 'flow', step: '04', ... })
 </script>
 </body>
 </html>

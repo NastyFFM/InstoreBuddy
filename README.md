@@ -19,17 +19,23 @@ Env: `PORT`, `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR, z. B. auf Railway).
 
 ## Aufbau
 
-- `server/hub.mjs` – Sessions: ein TV + ein Handy, nur erlaubte Nachrichtentypen werden weitergeleitet (Handy → TV: `device`, `orient`, `btn`; TV → Handy: `state`). Ein zweites Handy übernimmt, das erste bekommt `replaced`.
-- `server/index.mjs` – liefert `public/` aus (`/` = TV, `/control?s=<id>` = Handy) und nimmt WebSockets auf `/ws?role=tv|phone` an.
-- `public/tv.html` – drei Modi:
-  - **Idle:** QR-Code, die Galaxy-S26-Modelle drehen sich langsam.
-  - **Spiegel:** Nach dem Check erscheint frontal ein virtuelles Handy mit dem Seitenverhältnis des Besucher-Handys. Auf seinem Display läuft `control.html?mirror` (CSS3D-iframe) und spiegelt Ansicht, Scrollen, Pinch-Zoom und Taps.
-  - **Vergleich:** Links das Besucher-Handy, daneben S26 und S26 Ultra mit Datenblättern auf dem Display; alle drehen sich mit dem Gyro. Werte, in denen ein S26 besser ist, sind markiert.
-- `public/control.html` – Gerätecheck (Modellerkennung), schickt Ergebnis und UI-Zustand (`ui`) an den TV, danach Gyro-Modus (~60 Hz) mit „Neu ausrichten“. Mit `?mirror` nur Wiedergabe für den TV.
-- Demo-Daten der S26-Serie stehen in `DEMO` in `tv.html` (vor Livegang mit dem offiziellen Datenblatt abgleichen). Größenverhältnis der Handys über die Bildschirmdiagonale, beim Besucher-Handy geschätzt.
+User-Flow und Design kommen aus Figma („M · Paired UI journey“, 14 Momente, Datei `iAx5JqCq536aC2kuHBWrK6`).
+
+- `server/hub.mjs` – Sessions: ein TV + ein Handy, nur erlaubte Nachrichtentypen werden weitergeleitet (Handy → TV: `flow`, `orient`, `btn`, `device`, `ui`; TV → Handy: `state`). Ein zweites Handy übernimmt, das erste bekommt `replaced`.
+- `server/index.mjs` – liefert `public/` aus und nimmt WebSockets auf `/ws?role=tv|phone` an.
+- `public/tv.html` (`/`) – TV-Screens der 14 Momente auf einer 960 × 540-Bühne (Figma-Koordinaten), skaliert auf den Bildschirm. `?display=04` setzt die Display-Nummer.
+- `public/control.html` (`/control?s=<id>`) – Handy-Flow: Erkennung → Modell bestätigen/suchen → Vergleich → Feature-Deep-Dive (Bewegung oder Touch) → AI-Promoter → Trade-in-Fragen → Angebot → Code/QR speichern → Trennen. Der TV sieht nie Antworten, persönliche Preise oder den Code.
+- `public/flow-data.js` – Modellkatalog, neue Galaxy-Modelle, Hotspots, Feature-Texte, AI-Antworten und die **illustrative** Trade-in-Formel (ersetzt später der Quote-Service).
+- `public/detect.js` – Geräteerkennung.
+- `public/assets/figma/` – Bilder und Icons aus Figma.
+
+### Debug: alte Demo (kommt später raus)
+
+Der orange **DEBUG**-Knopf oben auf dem Handy schaltet Handy und TV in die alte Demo (`/legacy-control`, `/legacy-tv`: Gerätecheck, Live-Spiegel, 3D-Vergleich mit Gyro). „Debug: Figma-Flow“ führt zurück. `/legacy-tv?demo` zeigt den 3D-Vergleich ohne Handy.
 
 ## Noch offen
 
 - Echte 3D-Modelle (.glb) statt Platzhalter, Videos (dann Range-Requests im Server ergänzen, Safari braucht 206).
-- Phase 2: Trade-in-Rechner, signierter QR auf dem Handy, Promoter-Seite.
+- Promoter-Seite (`/promoter?c=…`, der QR auf dem Handy zeigt schon dorthin), echter Quote-Service statt Demo-Preisen, signierter Code.
+- Produktbild Galaxy S26 (bisher Silhouette), AI-Promoter mit echter KI, weitere Features hinter „More features“.
 - Deploy (Railway wie MarshallMission). Bis dahin laufen auf GitHub Pages noch der alte Prototyp `index.html` / `display.html` (MQTT) – nach dem Deploy löschen.

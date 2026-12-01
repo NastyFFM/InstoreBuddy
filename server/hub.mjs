@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 // Same principle as MarshallMission: one TV + at most one phone per session, the server only relays allowed types.
 const MAX_BYTES = 4096;
-const PHONE_TYPES = new Set(['device', 'orient', 'btn', 'ui']); // ui: view, scroll, pinch zoom, taps for the TV mirror
+const PHONE_TYPES = new Set(['device', 'orient', 'btn', 'ui', 'flow']); // ui: TV mirror (legacy demo), flow: Figma journey state
 const TV_TYPES = new Set(['state']);
 const noop = { message() {}, leave() {} };
 
