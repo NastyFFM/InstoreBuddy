@@ -24,7 +24,8 @@
   #status { position:fixed; right:2vw; bottom:2vh; font-size:13px; color:var(--mute); }
 
   /* screens that sit on the virtual phones (CSS3D layer) */
-  .screen { overflow:hidden; background:#0e0f12; backface-visibility:hidden; }
+  .screen { width:100%; height:100%; overflow:hidden; background:#0e0f12; isolation:isolate; transform-style:flat;
+    -webkit-mask-image:-webkit-radial-gradient(white, black); /* Safari: keep the rounded clip inside 3D transforms */ }
   .screen iframe { border:0; display:block; background:#0e0f12; }
   .spec { width:100%; height:100%; padding:44px 26px; color:var(--fg); font:15px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background:linear-gradient(160deg, var(--accent, #2a3550), #0e0f12 55%); }
@@ -71,6 +72,10 @@ const renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const css = new CSS3DRenderer();
+// CSS3D treats world units as CSS pixels. Our phones are ~1 unit tall, so screens would be sub-pixel elements under an
+// extreme perspective and Chrome/Safari clip them wrongly (blue bands, half-visible sheets). The CSS layer therefore
+// runs in its own scene, scaled up by CSS_S, with a camera that mirrors the WebGL one.
+const CSS_S = 500, cssScene = new THREE.Scene(), cssCam = new THREE.PerspectiveCamera(30, 1, 1, 1e6);
 $('css3d').appendChild(css.domElement);
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -89,13 +94,17 @@ function makePhone(w, h, color, el, elW, cam = { type: 'galaxy', n: 3 }) {
   glass.position.z = 0.0435;
   g.add(glass);
   addCameras(g, W, H, metal, cam);
+  // The CSS3D element is a plain wrapper; clipping + rounded corners live one level in. Putting overflow/radius/
+  // backface-visibility on the transformed element itself makes Safari render the content as a separate, wrongly
+  // projected 3D plane (the "blue areas" bug).
   el.classList.add('screen');
   el.style.borderRadius = `${(r / w) * elW * 0.8}px`;
-  const o = new CSS3DObject(el);
-  o.scale.setScalar(w / elW);
-  o.position.z = 0.045;
-  g.add(o);
-  g.userData = { w: w + 2 * bez, h: h + 2 * bez, css: o };
+  const wrap = document.createElement('div');
+  wrap.style.width = el.style.width; wrap.style.height = el.style.height;
+  wrap.appendChild(el);
+  const o = new CSS3DObject(wrap);
+  cssScene.add(o); // follows the phone each frame, see syncCss()
+  g.userData = { w: w + 2 * bez, h: h + 2 * bez, css: o, cssScale: w / elW };
   return g;
 }
 // Back cameras. Galaxy (per the Figma product visuals): no camera island, each lens is its own raised metal ring in
@@ -145,6 +154,7 @@ function drop(p) {
   if (!p) return;
   scene.remove(p);
   p.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  cssScene.remove(p.userData.css); // CSS3DObject removes its element from the DOM on 'removed'
   p.userData.css.element.remove();
 }
 const dims = (inch, aspect) => { const d = inch * K, h = d / Math.hypot(1, aspect); return [h * aspect, h]; }; // aspect = w/h
@@ -199,7 +209,7 @@ function buildUser(d) {
   mirror = document.createElement('iframe');
   mirror.src = '/control?mirror';
   mirror.width = cw; mirror.height = ch;
-  mirror.onload = () => { post(d); if (lastUi) post(lastUi); };
+  mirror.onload = () => { post(d); if (lastUi) { fitMirror(lastUi); post(lastUi); } };
   const sheet = specSheet(userRows(u), 'Dein Handy', u.name, '#3a3f4b', u.aspect);
   sheet.style.width = cw + 'px'; sheet.style.height = ch + 'px';
   sheet.classList.add('hidden');
@@ -211,6 +221,15 @@ function buildUser(d) {
   user.position.set(0, -4, 0); // flies in from below
   scene.add(user);
   buildDemos(u);
+}
+// The mirror shows exactly the visitor's visible page area (innerWidth × innerHeight), not the whole screen:
+// outside fullscreen the browser bars take part of the real screen. ponytail: bar split is a guess –
+// iPhone Safari: status bar on top (~54 pt), address bar at the bottom; Android Chrome: bars on top, slim nav bar below.
+function fitMirror(m) {
+  if (!mirror || !m.w || !m.h || !device?.sig?.screen) return;
+  const [, sh] = device.sig.screen, gap = Math.max(0, sh - m.h);
+  mirror.width = m.w; mirror.height = Math.min(m.h, sh);
+  mirror.style.marginTop = (device.sig.isIPhone ? Math.min(gap, 54) : Math.max(0, gap - 20)) + 'px';
 }
 const post = (m) => mirror?.contentWindow?.postMessage(m, location.origin);
 
@@ -232,7 +251,7 @@ function layout() { // target position for every phone + camera distance that fi
   const targets = new Map();
   for (const p of row) { targets.set(p, x + p.userData.w / 2); x += p.userData.w + gap; }
   const hMax = Math.max(...row.map((p) => p.userData.h)), t = Math.tan((camera.fov * Math.PI) / 360);
-  const z = Math.max((hMax * (mode === 'mirror' ? 1.3 : 1.55)) / 2 / t, (total * 1.15) / 2 / t / camera.aspect);
+  const z = Math.max((hMax * (mode === 'mirror' ? 1.5 : 1.55)) / 2 / t, (total * 1.15) / 2 / t / camera.aspect);
   return { targets, z };
 }
 
@@ -251,7 +270,8 @@ function onOrient(m) {
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   css.setSize(innerWidth, innerHeight);
-  camera.aspect = innerWidth / innerHeight;
+  camera.aspect = cssCam.aspect = innerWidth / innerHeight;
+  cssCam.updateProjectionMatrix();
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
@@ -260,6 +280,19 @@ buildDemos(null);
 camera.position.z = 8;
 
 const spin = new THREE.Quaternion(), v = new THREE.Vector3(), n = new THREE.Vector3(), toCam = new THREE.Vector3();
+// copy each phone's screen pose (0.045 in front of the body) and the camera into the scaled CSS scene
+const screenOffset = new THREE.Vector3(0, 0, 0.045);
+function syncCss() {
+  for (const p of [user, ...demos].filter(Boolean)) {
+    const o = p.userData.css;
+    p.updateMatrixWorld();
+    o.position.copy(screenOffset).applyMatrix4(p.matrixWorld).multiplyScalar(CSS_S);
+    o.quaternion.copy(p.quaternion);
+    o.scale.setScalar(p.userData.cssScale * CSS_S);
+  }
+  cssCam.position.copy(camera.position).multiplyScalar(CSS_S);
+  cssCam.quaternion.copy(camera.quaternion);
+}
 let lastT = 0;
 // easing per frame, scaled to real time so transitions take the same time at 30 or 120 fps
 const ease = (k, dt) => 1 - Math.pow(1 - k, dt * 60);
@@ -286,7 +319,8 @@ renderer.setAnimationLoop((t) => {
   }
   $('labels').innerHTML = labels;
   renderer.render(scene, camera);
-  css.render(scene, camera);
+  syncCss();
+  css.render(cssScene, cssCam);
 });
 
 // ---- connection: same pattern as MarshallMission (session kept in localStorage, 1 s reconnect)
@@ -303,7 +337,7 @@ function connect() {
 
 function handle(m) {
   if (m.t === 'orient') return onOrient(m);
-  if (m.t === 'ui') { if (m.view) lastUi = { ...lastUi, ...m, tap: undefined }; return post(m); }
+  if (m.t === 'ui') { if (m.view) lastUi = { ...lastUi, ...m, tap: undefined }; fitMirror(m); return post(m); }
   if (m.t === 'base') base = m.url;
   else if (m.t === 'session') { sessionId = m.id; try { localStorage.setItem(KEY, m.id); } catch {} }
   else if (m.t === 'phone') {
@@ -344,8 +378,15 @@ function render() {
 
 setMode('idle');
 render();
-connect();
 window.ib = { handle }; // debug: ib.handle({ t: 'orient', a: 0, b: 90, g: 0 })
+// /?demo = comparison view without a phone (fake Galaxy S24 Ultra, slow sway) – for layout checks in any browser
+if (new URLSearchParams(location.search).has('demo')) {
+  handle({ t: 'phone', connected: true });
+  handle({ t: 'device', name: 'Galaxy S24 Ultra (SM-S928B)', confirmed: null, candidates: [], model: null,
+    sig: { screen: [384, 832], dpr: 2.8125, refreshHz: 60, isIPhone: false, gpu: 'Adreno (TM) 750', memoryGB: 8 } });
+  handle({ t: 'btn', name: 'gyro' });
+  setInterval(() => { const s = performance.now() / 1000; handle({ t: 'orient', a: 25 * Math.sin(s * 0.7), b: 65 + 20 * Math.sin(s * 0.5), g: -20 * Math.sin(s * 0.9), o: 0 }); }, 33);
+} else connect();
 </script>
 </body>
 </html>

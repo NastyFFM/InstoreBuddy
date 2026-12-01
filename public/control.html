@@ -271,9 +271,18 @@ function ui(extra) {
     uiTimer = 0;
     const vv = window.visualViewport;
     send({ t: 'ui', view: VIEWS.find(id => !$(id).classList.contains('hidden')), scroll: Math.round(scrollY),
+      w: innerWidth, h: innerHeight, // visible page area: the TV sizes its mirror to it (browser bars differ per phone)
       vv: vv ? { s: +vv.scale.toFixed(3), x: Math.round(vv.offsetLeft), y: Math.round(vv.offsetTop) } : null });
   }, 16);
 }
+// Fullscreen hides the browser bars so the real and the virtual screen show the same area. Android Chrome allows
+// it on a tap; iPhone Safari has no fullscreen for pages – there the TV fits the mirror to the visible area instead.
+function goFullscreen() {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (session && !document.fullscreenElement && !document.webkitFullscreenElement && req)
+    Promise.resolve(req.call(el, { navigationUI: 'hide' })).catch(() => {});
+}
+addEventListener('resize', () => ui());
 addEventListener('scroll', () => ui(), { passive: true });
 window.visualViewport?.addEventListener('scroll', () => ui());
 window.visualViewport?.addEventListener('resize', () => ui());
@@ -308,6 +317,7 @@ addEventListener('deviceorientation', (e) => {
   send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o });
 });
 $('gyro').onclick = async () => {
+  goFullscreen(); // again, in case the visitor left fullscreen
   // iPhone (and newer Chrome): motion access needs a permission, asked inside this tap. Like MarshallMission it
   // doesn't block: if no sensor data arrives, the hint says why.
   let answer = 'granted';
@@ -330,6 +340,7 @@ $('recenter').onclick = () => send({ t: 'btn', name: 'recenter' });
 $('back').onclick = () => { gyroOn = false; send({ t: 'btn', name: 'back' }); $('gyroView').classList.add('hidden'); $('result').classList.remove('hidden'); ui(); };
 
 $('go').onclick = async () => {
+  goFullscreen(); // must run inside the tap, before any await
   $('start').classList.add('hidden'); $('busy').classList.remove('hidden');
   ui();
   await collect();
