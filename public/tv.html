@@ -39,7 +39,7 @@
     .fade { animation:fade .5s ease both; } @keyframes fade { from { opacity:0; } }
   }
   /* Horizontal Lock simulation */
-  .hlw { background:url(/assets/skateboard.jpg) 0 0 / 100% 100% no-repeat; }
+  .hlw { overflow:hidden; }
   #hlPhone { background:#0b0c10; border:1px solid #3a3f50; box-shadow:0 18px 50px rgba(0,0,0,.55); }
   #hlScreen { position:absolute; overflow:hidden; background:#000; }
   #hlRec > div, #hlFrame > div { position:absolute; }
@@ -57,7 +57,7 @@
 
 <script type="module">
 import { NEW, FEATURES, fmt, age } from './flow-data.js';
-import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap } from './camui.js';
+import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap, sceneVideo, syncVideos, clock } from './camui.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}</style>`);
 
 const $ = (s) => document.querySelector(s);
@@ -154,18 +154,18 @@ let hlTilt = 0, hlTarget = 0, hlSince = 0;
 const worldAt = (l, t) => `${at(l, t)}width:${S.DW}px;height:${S.DH}px`;
 function hlock() {
   const on = !!flow.hlock, L = S.px - S.sw / 2, T = S.py - S.sh / 2;
-  return `<div class="hlw" style="${worldAt(S.ox, S.oy)};filter:brightness(.42) saturate(.8)"></div>
+  return `<div class="hlw" style="${worldAt(S.ox, S.oy)};filter:brightness(.42) saturate(.8)">${sceneVideo()}</div>
     <div style="${at(0, 0, 960, 540)}background:linear-gradient(90deg, rgba(9,10,16,.85) 0%, rgba(9,10,16,0) 45%)"></div>
-    ${on ? `<div id="hlFrame" style="${at(L, T, S.sw, S.sh)}"><div class="hlw" style="${worldAt(S.ox - L, S.oy - T)}"></div></div>` : ''}
+    ${on ? `<div id="hlFrame" style="${at(L, T, S.sw, S.sh)}"><div class="hlw" style="${worldAt(S.ox - L, S.oy - T)}">${sceneVideo()}</div></div>` : ''}
     ${head(`Horizontal Lock · ${on ? 'On' : 'Off'}`)}
     ${txt(46, 84, 300, 30, '#fff', on ? 'With<br>Horizontal Lock.' : 'Without<br>Horizontal Lock.', 'sb')}
     ${txt(48, 168, 250, 16, '#d7d8e5', on ? 'Turn your phone – the horizon in your video stays level.' : 'Turn your phone and watch your video tilt.')}
     <div id="hlPhone" style="${at(L - HLX.bez, T - HLX.bez, S.sw + 2 * HLX.bez, S.sh + 2 * HLX.bez)}border-radius:24px">
       <div id="hlScreen" style="${at(HLX.bez, HLX.bez, S.sw, S.sh)}border-radius:17px"><div style="width:${CAM_W}px;height:${CAM_H}px;transform:scale(${S.sw / CAM_W});transform-origin:0 0">${camHTML(on)}</div></div></div>
     <p class="t sb" style="${at(760, 80, 180)}font-size:12px;letter-spacing:.06em;color:#fff"><span class="rec"></span>YOUR VIDEO <span id="hlTime" style="color:#d6d2ff;margin-left:6px">00:00</span></p>
-    <div id="hlRec" style="${at(760, 104, HLX.PW, HLX.PH)}"><div id="hlRecWorld" class="hlw" style="${worldAt(0, 0)};transform-origin:0 0"></div></div>
+    <div id="hlRec" style="${at(760, 104, HLX.PW, HLX.PH)}"><div id="hlRecWorld" class="hlw" style="${worldAt(0, 0)};transform-origin:0 0">${sceneVideo()}</div></div>
     ${txt(760, 434, 190, 15, on ? '#9be3c2' : '#ffb4a8', on ? '✓ Horizon stays level' : '✕ Horizon tilts', 'sb')}
-    <p class="foot">Rotate your phone like a steering wheel  •  Simulated with a still image  •  Galaxy S26 Super Steady video</p>`;
+    <p class="foot">Rotate your phone like a steering wheel  •  Simulated video  •  Galaxy S26 Super Steady video</p>`;
 }
 function hlApply() { // every frame: ease towards the phone's roll, turn the phone, its camera UI and the recording
   const ph = $('#hlPhone');
@@ -179,6 +179,7 @@ function hlApply() { // every frame: ease towards the phone's roll, turn the pho
   $('#hlTime').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
 function hlOrient(m) { if (Number.isFinite(m.roll)) hlTarget = m.roll; }
+setInterval(() => { if ($('#hlPhone')) syncVideos(); }, 300); // all scene videos follow the clock (set by the phone)
 requestAnimationFrame(function loop() { if (flow?.step === '06' && flow.feature === 'hlock') hlApply(); requestAnimationFrame(loop); }); // first frame: after `flow` is declared
 
 function aiGuide() {
@@ -300,7 +301,11 @@ function handle(m) {
     flow = m;
   }
   else if (m.t === 'btn' && m.name === 'recenter') { zero = last; ptr.x = 785; ptr.y = 323; }
-  else if (m.t === 'ui') { if (m.tap && $('#hlScreen')) camTap($('#hlScreen'), m.tap[0], m.tap[1]); return; } // mirrored taps on the camera UI
+  else if (m.t === 'ui') { // mirrored taps on the camera UI + the phone's video clock
+    if (m.tap && $('#hlScreen')) camTap($('#hlScreen'), m.tap[0], m.tap[1]);
+    if (Number.isFinite(m.vt)) clock.t0 = performance.now() - m.vt * 1000;
+    return;
+  }
   else if (m.t === 'btn' && m.name === 'debug') { location.href = '/legacy-tv'; return; } // DEBUG: old demo (remove later)
   else if (m.t === 'replaced') { replaced = true; $('#status').textContent = 'This TV page is now open in another window.'; }
   render();

@@ -50,11 +50,23 @@ function onRequest(req, res) {
   try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400); return res.end(); }
   const file = path.resolve(PUBLIC, '.' + (PAGES[p] ? '/' + PAGES[p] : p));
   if (p.includes('\0') || !file.startsWith(PUBLIC + path.sep)) { res.writeHead(404); return res.end('not found'); }
-  fs.readFile(file, (err, body) => {
-    if (err) { res.writeHead(404); return res.end('not found'); }
-    // ponytail: no range/ETag support yet; add it (see MarshallMission http.mjs) once real videos come in (Safari needs 206)
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    res.end(body);
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404); return res.end('not found'); }
+    // Range support: Safari/iPhone only plays <video> with 206 responses. ponytail: no ETag – pages stay no-store,
+    // media may be cached (they are replaced under a new name if they change)
+    const media = /^\.(mp4|jpg|png|jpeg)$/.test(path.extname(file));
+    const head = { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': media ? 'max-age=3600' : 'no-store' };
+    let start = 0, end = st.size - 1, status = 200;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (m && (m[1] || m[2])) {
+      start = m[1] ? +m[1] : Math.max(0, st.size - +m[2]); // "bytes=-500" = last 500 bytes
+      end = m[1] && m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+      if (start > end || start >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      status = 206; head['Content-Range'] = `bytes ${start}-${end}/${st.size}`;
+    }
+    res.writeHead(status, { ...head, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') return res.end();
+    fs.createReadStream(file, { start, end }).on('error', () => res.destroy()).pipe(res);
   });
 }
 

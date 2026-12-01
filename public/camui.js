@@ -3,12 +3,13 @@
 // ponytail: hand-built look-alike of the camera app; swap for the official UI kit if Samsung provides one.
 export const CAM_W = 360, CAM_H = 720; // design size of the UI (portrait 1:2)
 
-// The scene (still photo, stands in for video) in TV stage coordinates (960 × 540). The virtual phone stands at px/py.
+// The scene (juggling video) in TV stage coordinates (960 × 540). The virtual phone stands at px/py.
 export const SCENE = (() => {
-  const s = { img: '/assets/skateboard.jpg', ar: 2400 / 1339, px: 500, py: 305, sw: 170, sh: 340, DH: 600 };
+  const s = { video: '/assets/juggling.mp4', poster: '/assets/juggling-poster.jpg', ar: 1920 / 1078, px: 500, py: 305, sw: 170, sh: 340, DH: 640 };
   s.DW = s.DH * s.ar;
-  s.ox = Math.min(0, Math.max(960 - s.DW, s.px - 0.47 * s.DW)); // skater (x ≈ 47 % of the photo) behind the phone
-  s.oy = (540 - s.DH) / 2;
+  // juggler (x ≈ 54 %, body centre y ≈ 66 % of the frame) behind the phone, without uncovering the stage edges
+  s.ox = Math.min(0, Math.max(960 - s.DW, s.px - 0.544 * s.DW));
+  s.oy = Math.min(0, Math.max(540 - s.DH, s.py - 0.66 * s.DH));
   s.cx = s.px - s.ox; s.cy = s.py - s.oy; // phone centre in photo coordinates
   s.k = CAM_W / s.sw; // UI px per stage px
   return s;
@@ -26,17 +27,25 @@ export const CAM_CSS = `
 .cam-top .on { color:#ffc93c; }
 .cam-vf { position:absolute; left:${VF.l}px; top:${VF.t}px; width:${VF.w}px; height:${VF.h}px; overflow:hidden; background:#111; touch-action:none; }
 .cam-shade { position:absolute; inset:0; pointer-events:none; background:linear-gradient(rgba(0,0,0,.35), transparent 12%, transparent 72%, rgba(0,0,0,.55) 86%, rgba(0,0,0,.85)); }
-.cam-world { position:absolute; left:0; top:0; width:${SCENE.DW}px; height:${SCENE.DH}px; background:url(${SCENE.img}) 0 0 / 100% 100% no-repeat; transform-origin:0 0; }
+.cam-world { position:absolute; left:0; top:0; width:${SCENE.DW}px; height:${SCENE.DH}px; transform-origin:0 0; }
+.scene-v { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; display:block; pointer-events:none; }
 .cam-grid { position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255,255,255,.35) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.35) 66.66%, transparent calc(66.66% + .5px)),
              linear-gradient(transparent calc(33.33% - .5px), rgba(255,255,255,.35) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.35) 66.66%, transparent calc(66.66% + .5px)); }
-.cam-pill { position:absolute; left:50%; top:56px; transform:translateX(-50%); height:30px; padding:0 13px; border-radius:15px; background:rgba(0,0,0,.6); font-size:12px; font-weight:600; white-space:nowrap; display:flex; align-items:center; gap:7px; }
-.cam-pill i { width:8px; height:8px; border-radius:50%; background:#8a8d99; } .cam-pill.on i { background:#ffc93c; }
+.cam-toggle { position:absolute; left:50%; top:60px; transform:translateX(-50%); height:56px; padding:0 9px 0 20px; border-radius:28px; background:rgba(16,17,22,.82);
+  border:2px solid rgba(255,255,255,.9); display:flex; align-items:center; gap:14px; font-size:16px; font-weight:700; white-space:nowrap; animation:campulse 1.6s ease-out infinite; }
+.cam-toggle small { display:block; font-size:10px; font-weight:600; letter-spacing:.08em; opacity:.8; }
+.cam-toggle .sw { position:relative; width:52px; height:30px; border-radius:15px; background:#5b5e6b; transition:background .2s; }
+.cam-toggle .sw::after { content:""; position:absolute; left:3px; top:3px; width:24px; height:24px; border-radius:50%; background:#fff; transition:left .2s; }
+.cam-toggle.on { background:#ffc93c; color:#111; border-color:#ffc93c; }
+.cam-toggle.on .sw { background:#111; } .cam-toggle.on .sw::after { left:25px; background:#ffc93c; }
+.cam-hint { position:absolute; left:0; right:0; top:124px; text-align:center; font-size:12px; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.8); }
+@keyframes campulse { 0% { box-shadow:0 0 0 0 rgba(255,201,60,.7); } 100% { box-shadow:0 0 0 18px rgba(255,201,60,0); } }
 .cam-zoom { position:absolute; left:0; right:0; top:494px; display:flex; justify-content:center; gap:10px; }
 .cam-zoom span { width:34px; height:34px; border-radius:50%; background:rgba(0,0,0,.5); display:grid; place-items:center; font-size:11px; font-weight:700; }
 .cam-zoom .sel { color:#ffc93c; }
 .cam-ctrl { position:absolute; left:0; right:0; top:548px; height:76px; }
-.cam-thumb { position:absolute; left:42px; top:16px; width:44px; height:44px; border-radius:50%; background:url(${SCENE.img}) 47% 40% / 400% no-repeat; border:2px solid rgba(255,255,255,.7); }
+.cam-thumb { position:absolute; left:42px; top:16px; width:44px; height:44px; border-radius:50%; background:url(${SCENE.poster}) 54% 70% / 500% no-repeat; border:2px solid rgba(255,255,255,.7); }
 .cam-rec { position:absolute; left:50%; top:3px; width:70px; height:70px; margin-left:-35px; border-radius:50%; background:#fff; display:grid; place-items:center; }
 .cam-rec i { width:26px; height:26px; border-radius:50%; background:#ff3b30; }
 .cam-flip { position:absolute; right:42px; top:16px; width:44px; height:44px; border-radius:50%; background:rgba(0,0,0,.4); display:grid; place-items:center; }
@@ -57,8 +66,9 @@ export function camHTML(lock) {
   return `<div class="cam">
     <button class="cam-exit" data-cam="exit">✕  Features</button>
     <div class="cam-top">${svg(FLASH_OFF)}<button data-cam="lock" aria-label="Horizontal Lock">${svg(STEADY, lock)}</button><span>QHD 30</span><span class="box">HDR</span></div>
-    <div class="cam-vf"><div class="cam-world"></div><div class="cam-grid"></div><div class="cam-shade"></div>
-      <button class="cam-pill ${lock ? 'on' : ''}" data-cam="lock"><i></i>Horizontal Lock · ${lock ? 'On' : 'Off'}</button>
+    <div class="cam-vf"><div class="cam-world">${sceneVideo()}</div><div class="cam-grid"></div><div class="cam-shade"></div>
+      <button class="cam-toggle ${lock ? 'on' : ''}" data-cam="lock"><span><small>HORIZONTAL LOCK</small>${lock ? 'ON' : 'OFF'}</span><span class="sw"></span></button>
+      <p class="cam-hint">${lock ? 'Tap to turn Horizontal Lock off' : 'Tap to turn Horizontal Lock on'}</p>
       <div class="cam-zoom"><span>0.6</span><span class="sel">1×</span><span>2</span></div></div>
     <div class="cam-ctrl"><div class="cam-thumb"></div><div class="cam-rec"><i></i></div><div class="cam-flip">${svg(FLIP)}</div></div>
     <div class="cam-modes"><span>NIGHT</span><span>PHOTO</span><b>VIDEO</b><span>PRO VIDEO</span><span>MORE</span></div>
@@ -71,6 +81,19 @@ export function camApply(root, tilt, lock) {
   const w = root.querySelector('.cam-world');
   if (!w) return;
   w.style.transform = `translate(${CAM_W / 2 - VF.l}px, ${CAM_H / 2 - VF.t}px) rotate(${lock ? 0 : -tilt}deg) scale(${SCENE.k}) translate(${-SCENE.cx}px, ${-SCENE.cy}px)`;
+}
+
+// one <video> per place the scene shows (muted, looping); they all follow one clock so phone and TV run in step
+export const sceneVideo = () => `<video class="scene-v" src="${SCENE.video}" poster="${SCENE.poster}" muted loop playsinline autoplay preload="auto"></video>`;
+export const clock = { t0: performance.now() }; // scene time = (now - t0) mod duration
+export function sceneTime(dur) { return dur ? (((performance.now() - clock.t0) / 1000) % dur + dur) % dur : 0; }
+export function syncVideos(root = document) {
+  for (const v of root.querySelectorAll('video.scene-v')) {
+    if (v.paused) v.play().catch(() => {});
+    if (!v.duration) continue;
+    const want = sceneTime(v.duration), d = Math.abs(v.currentTime - want);
+    if (d > 0.15 && d < v.duration - 0.15) v.currentTime = want; // ignore the loop seam
+  }
 }
 
 export function camTap(root, x, y) {

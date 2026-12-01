@@ -27,7 +27,7 @@ User-Flow und Design kommen aus Figma („M · Paired UI journey“, 14 Momente,
 - `public/control.html` (`/control?s=<id>`) – Handy-Flow: Erkennung → Modell bestätigen/suchen → Vergleich → Feature-Deep-Dive (Bewegung oder Touch) → AI-Promoter → Trade-in-Fragen → Angebot → Code/QR speichern → Trennen. Der TV sieht nie Antworten, persönliche Preise oder den Code.
 - `public/flow-data.js` – Modellkatalog, neue Galaxy-Modelle, Hotspots, Feature-Texte, AI-Antworten und die **illustrative** Trade-in-Formel (ersetzt später der Quote-Service).
 - `public/detect.js` – Geräteerkennung.
-- `public/assets/figma/` – Bilder und Icons aus Figma. `public/assets/skateboard.jpg` – Szene für die Horizontal-Lock-Simulation (Original in `Assets/`).
+- `public/assets/figma/` – Bilder und Icons aus Figma. `public/assets/juggling.mp4` (+ Poster) – Video für die Horizontal-Lock-Simulation, aus `Assets/HorizontalLock_Juggling.mov` (1920 px, 30 fps, ohne Ton). Der Server kann Range-Requests (206), sonst spielt Safari/iPhone keine Videos.
 - **Horizontal Lock** (Feature-Karte auf 04): Handy zeigt die Samsung-Kamera-UI (`public/camui.js`), das virtuelle Handy auf dem TV dieselbe UI (gleicher Code, Taps werden gespiegelt). Drehen per Bewegungssensor (Touch: im Sucher ziehen). Start mit Lock an (heller, gerader Rahmen in Größe des aufrechten Handys, Aufnahme rechts bleibt gerade), dann Lock aus (Aufnahme kippt). „✕ Features“ führt zurück zu 04.
 
 ### Debug: alte Demo (kommt später raus)

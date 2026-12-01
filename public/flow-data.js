@@ -75,7 +75,7 @@ export const FEATURES = {
     phoneA: 'Galaxy AI can help translate calls, search what’s on your screen and edit photos. Availability can vary by feature and region.\n\nWould you like to see it in action?' },
 };
 // Horizontal Lock (Super Steady video, Galaxy S26): the recording keeps the horizon level however the phone turns.
-// Simulated on the TV with a still image (assets/skateboard.jpg) – ponytail: swap for real footage later.
+// Simulated with a juggling clip (assets/juggling.mp4) shown on the TV and the phone.
 FEATURES.hlock = { label: 'Horizontal Lock', sub: 'Keep the horizon level', title: 'Horizontal Lock', icon: '/assets/icon-hlock.svg',
   left: () => '–', leftLabel: 'Horizontal Lock', right: () => 'Super Steady', q: 'What does Horizontal Lock do?',
   a: ['Your horizon stays level.', 'Horizontal Lock keeps the horizon straight in your video, even when you turn or tilt the phone while filming.'],
