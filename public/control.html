@@ -328,7 +328,7 @@ function hlockScreen() {
 requestAnimationFrame(function camLoop(now) {
   if (inCam() && $('#camroot')) {
     hl.tilt += (hl.target - hl.tilt) * 0.3;
-    camApply($('#camroot'), hl.tilt);
+    camApply($('#camroot'), hl.tilt, st.hlock);
     if (now - hl.sentAt > 30 && Math.abs(hl.tilt - (hl.sent ?? 1e9)) > 0.1) { send({ t: 'orient', roll: +hl.tilt.toFixed(2) }); hl.sent = hl.tilt; hl.sentAt = now; }
   }
   requestAnimationFrame(camLoop);
