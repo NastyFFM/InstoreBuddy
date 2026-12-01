@@ -20,7 +20,7 @@ const VF = { l: 0, t: 0, w: CAM_W, h: CAM_H }; // viewfinder = whole screen, UI 
 export const CAM_CSS = `
 .cam { position:relative; width:${CAM_W}px; height:${CAM_H}px; background:#000; color:#fff; overflow:hidden; font-family:Inter, system-ui, sans-serif; user-select:none; }
 .cam * { box-sizing:border-box; }
-.cam button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+:where(.cam) button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; } /* :where = specificity of a bare element, so .cam-toggle / .cam-exit win */
 .cam-exit { position:absolute; left:12px; top:13px; height:30px; padding:0 12px; border-radius:15px; background:rgba(0,0,0,.42); font-size:12px; font-weight:600; z-index:3; }
 .cam-top { position:absolute; right:14px; top:13px; height:30px; display:flex; align-items:center; gap:13px; font-size:10px; font-weight:700; z-index:3; filter:drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
 .cam-top .box { border:1.5px solid currentColor; border-radius:4px; padding:1px 3px; }
