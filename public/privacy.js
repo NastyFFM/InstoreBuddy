@@ -14,7 +14,7 @@ export const PV_STEPS = [
     text: 'In your banking app the protection turns on automatically – including PIN entry.' },
 ];
 
-export const pvInitial = () => ({ phase: 'intro', step: 0, priv: false, max: false, pin: 0, notif: false, count: '', counting: false, sensor: false });
+export const pvInitial = () => ({ phase: 'intro', step: 0, priv: false, max: false, pin: 0, notif: false, count: '', counting: false, sensor: false, nosensor: false });
 
 // Angle → shield opacity. Start/end angles in degrees. ponytail: tuned by eye in the simulator project.
 const CURVE = { normal: [18, 35], max: [10, 24] };
@@ -75,6 +75,8 @@ export const PV_CSS = `
 .pv .tg input { accent-color:var(--acc); width:18px; height:18px; }
 .pv .nav { display:flex; gap:8px; } .pv .nav .btn { flex:1; padding:12px; font-size:15px; }
 .pv input[type=range] { width:100%; accent-color:var(--acc); }
+.pv .nosensor { font-size:13px; line-height:1.35; color:#ffd27a; display:flex; align-items:center; gap:10px; }
+.pv .nosensor button { flex:none; background:#ffd27a; color:#111; font-weight:700; font-size:13px; padding:8px 12px; border-radius:16px; }
 .pv-exit { position:absolute; left:8px; top:4px; z-index:60; height:28px; padding:0 12px; border-radius:14px; background:rgba(17,18,22,.85); color:#fff; font-size:12px; font-weight:600; }
 .pv-tap { position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; background:rgba(62,145,255,.45); pointer-events:none; animation:pvtap .55s ease-out forwards; z-index:90; }
 @keyframes pvtap { from { transform:scale(.3); opacity:1; } to { transform:scale(1.5); opacity:0; } }
@@ -118,7 +120,7 @@ export function pvHTML(s) {
         <button class="btn" data-pv="start">Start test</button></div>
       <div class="ov ${s.phase === 'calib' ? 'on' : ''}"><h1>Calibration</h1>
         <p>${s.counting ? 'Hold still …' : 'Hold your phone the way you normally read and look straight at the screen.'}</p>
-        <div class="count">${s.count}</div>${s.counting ? '' : '<button class="btn" data-pv="calibOk">OK</button>'}</div>
+        <div class="count">${s.count}</div>${s.counting ? '' : '<button class="btn" data-pv="calibOk">OK</button>'}${noSensor(s)}</div>
       <div class="ov ${s.phase === 'end' ? 'on' : ''}"><h1>You decide what stays private.</h1>
         <p>Full screen, notifications only or selected apps: Privacy Display protects exactly what nobody else should see.</p>
         <button class="btn" data-pv="again">Try again</button><button class="btn ghost" data-pv="recal">Recalibrate</button>
@@ -127,7 +129,7 @@ export function pvHTML(s) {
     <div class="coach ${inStep ? 'on' : ''}">
       <div class="t">${inStep ? st.title : ''}</div><div class="x">${inStep ? st.text : ''}</div>
       <div class="row"><div class="meter"><i></i></div><div class="deg">0°</div></div>
-      ${s.sensor ? '' : '<input type="range" data-pv="angle" min="-60" max="60" value="0" aria-label="Simulate viewing angle">'}
+      ${noSensor(s)}${s.sensor ? '' : '<input type="range" data-pv="angle" min="-60" max="60" value="0" aria-label="Simulate viewing angle">'}
       <div class="row" ${inStep && st.mode !== 'off' ? '' : 'style="display:none"'}>
         <label class="tg"><input type="checkbox" data-pv="priv" ${s.priv ? 'checked' : ''}> Privacy Display</label>
         <label class="tg"><input type="checkbox" data-pv="max" ${s.max ? 'checked' : ''}> Maximum</label></div>
@@ -135,6 +137,10 @@ export function pvHTML(s) {
         <button class="btn" data-pv="next">${s.step === PV_STEPS.length - 1 ? 'Finish' : 'Next'}</button></div>
     </div></div>`;
 }
+
+// shown when the phone delivers no motion data (permission denied / not asked yet): retry button + slider fallback
+const noSensor = (s) => s.nosensor && !s.sensor
+  ? '<div class="nosensor"><span>No motion data – allow motion access, or use the slider.</span><button data-pv="motion">Enable motion</button></div>' : '';
 
 // every frame: shield opacity from the angle, angle readout + meter (same on phone and TV)
 export function pvApply(root, angle, s) {

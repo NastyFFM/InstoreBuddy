@@ -378,7 +378,12 @@ function pvGo(i) {
   if (s.scene === 'feed') pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1200));
 }
 function pvCalibrate() { pvClear(); pvSet({ phase: 'calib', counting: false, count: '' }); }
-async function pvPermission() { try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {} }
+// motion permission (iPhone, newer Chrome) – must run inside a tap. Afterwards: if no sensor data arrives within
+// 1.5 s, the simulator shows a hint with "Enable motion" (and keeps the slider), instead of silently staying static.
+async function pvPermission() {
+  try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  setTimeout(() => { if (inPv() && !st.pv.sensor) pvSet({ nosensor: true }); }, 1500); // not in pv.timers: step changes must not cancel it
+}
 const PV_ACT = {
   start: async () => { await pvPermission(); pvCalibrate(); },
   calibOk: () => { // 3-2-1 while sampling the reading posture → zero point
@@ -396,6 +401,7 @@ const PV_ACT = {
   },
   next: () => pvGo(st.pv.step + 1), back: () => pvGo(st.pv.step - 1), again: () => pvGo(0), recal: () => pvCalibrate(),
   exit: () => { pvClear(); go('04'); },
+  motion: () => pvPermission(),
   notif: () => { pvSet({ notif: false }); pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1500)); },
   key: (el) => {
     const k = el.dataset.k;
@@ -497,7 +503,7 @@ const ACT = {
     // So 05 only shows for the first pointer feature (Figma moment 05) and when switching from Horizontal Lock.
     if (f === 'hlock') { if (st.motion !== 'touch') allowMotion(); else go('06'); return; }
     // Privacy Display brings its own intro + calibration (phone held upright like for reading)
-    if (f === 'privacy') { st.pv = pvInitial(); if (st.motion === 'motion') st.posture = 'upright'; go('06'); return; }
+    if (f === 'privacy') { st.pv = pvInitial(); if (st.motion === 'motion') st.posture = 'upright'; go('06'); pvPermission(); return; } // ask in this tap already
     go(st.motion === 'touch' || (st.motion === 'motion' && st.posture === 'pointer') ? '06' : '05');
   },
   more: () => toast('More features coming soon.'), all: () => go('04'),
