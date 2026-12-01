@@ -38,29 +38,33 @@
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
-// ponytail: uses the free public PeerJS broker only to pair; data then flows phone → display over WebRTC.
-// For the store rollout, run your own PeerServer or a WebSocket relay.
-const id = 'ibuddy-' + Math.random().toString(36).slice(2, 8);
+// ponytail: free public MQTT broker over WebSocket as relay. Anyone who knows the topic can read it.
+// Before the store rollout: own broker (e.g. HiveMQ Cloud / EMQX with auth) – only BROKER changes.
+const BROKER = 'wss://broker.hivemq.com:8884/mqtt';
+const id = 'ibuddy-' + Math.random().toString(36).slice(2, 10);
+const topic = 'instorebuddy/' + id;
 const phoneUrl = new URL('./?s=' + id, location.href).href;
 const $ = s => document.getElementById(s);
 const esc = s => String(s ?? '–').replace(/</g, '&lt;');
 
-const peer = new Peer(id);
-peer.on('open', () => {
-  new QRCode($('qr'), { text: phoneUrl, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M });
+const client = mqtt.connect(BROKER);
+client.on('connect', () => {
+  client.subscribe(topic + '/#');
+  if (!$('qr').firstChild) new QRCode($('qr'), { text: phoneUrl, width: 640, height: 640, correctLevel: QRCode.CorrectLevel.M });
   $('status').textContent = 'Bereit · Session ' + id;
 });
-peer.on('error', e => { $('status').textContent = 'Verbindungsfehler: ' + e.type; });
-peer.on('disconnected', () => peer.reconnect());
+client.on('error', e => { $('status').textContent = 'Serverfehler: ' + e.message; });
+client.on('offline', () => { $('status').textContent = 'Server nicht erreichbar, versuche erneut …'; });
 
-peer.on('connection', conn => {
-  $('out').innerHTML = '<span class="tag">verbunden</span><div class="hero">Handy misst gerade …</div>';
-  conn.on('data', msg => { if (msg.type === 'device') show(msg); });
-  conn.on('close', () => {
-    $('out').innerHTML = '<span class="tag">wartet</span><div class="hero">Handy getrennt</div><p>Bereit für den nächsten Scan.</p>';
-  });
+// Topics: /hello (phone connected), /device (detection result), /bye (phone gone, sent as MQTT last will).
+// Later: /orient for the gyro stream.
+client.on('message', (t, buf) => {
+  const kind = t.slice(topic.length + 1);
+  if (kind === 'hello') $('out').innerHTML = '<span class="tag">verbunden</span><div class="hero">Handy misst gerade …</div>';
+  if (kind === 'device') show(JSON.parse(buf));
+  if (kind === 'bye') $('out').innerHTML = '<span class="tag">wartet</span><div class="hero">Handy getrennt</div><p>Bereit für den nächsten Scan.</p>';
 });
 
 function show(m) {

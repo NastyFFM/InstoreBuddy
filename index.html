@@ -231,29 +231,28 @@ function render() {
 
 // Display pairing: the QR on the POS screen carries ?s=<session>. Later the gyro stream uses this same connection.
 const session = new URLSearchParams(location.search).get('s');
-let conn = null;
+const BROKER = 'wss://broker.hivemq.com:8884/mqtt'; // ponytail: public test broker, see display.html
+const topic = 'instorebuddy/' + session;
+let client = null;
 function push() {
-  if (!conn?.open) return;
-  conn.send({ type: 'device', name: sig.isIPhone ? null : androidName(), confirmed: confirmed?.n || null,
-    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], sig });
+  if (!client?.connected || !sig.screen) return;
+  client.publish(topic + '/device', JSON.stringify({ name: sig.isIPhone ? null : androidName(), confirmed: confirmed?.n || null,
+    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], sig }));
 }
 function connect() {
   const status = t => { $('link').textContent = t; $('link').classList.remove('hidden'); };
   status('Verbinde mit dem Display …');
   const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  s.src = 'https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js';
   s.onload = () => {
-    const peer = new Peer();
-    peer.on('open', () => {
-      conn = peer.connect(session, { reliable: true });
-      conn.on('open', () => { status('✓ Mit dem Display verbunden'); push(); });
-      conn.on('close', () => status('Verbindung zum Display beendet'));
-    });
-    peer.on('error', e => status('Display nicht erreichbar (' + e.type + ')'));
+    client = mqtt.connect(BROKER, { will: { topic: topic + '/bye', payload: '1' } });
+    client.on('connect', () => { status('✓ Mit dem Display verbunden'); client.publish(topic + '/hello', '1'); push(); });
+    client.on('offline', () => status('Verbindung zum Display unterbrochen'));
   };
   s.onerror = () => status('Display nicht erreichbar');
   document.head.appendChild(s);
 }
+addEventListener('pagehide', () => client?.publish(topic + '/bye', '1'));
 if (session) connect();
 
 $('go').onclick = async () => {
