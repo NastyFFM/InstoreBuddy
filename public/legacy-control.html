@@ -350,6 +350,9 @@ $('go').onclick = async () => {
   $('busy').classList.add('hidden'); $('result').classList.remove('hidden');
   render();
 };
+// debug switch from the Figma flow (&auto): run the check right away so phone + TV mirror show the data at once
+// (fullscreen needs a tap, so it comes with the next tap on "Dreh dein Handy")
+if (session && new URLSearchParams(location.search).has('auto')) $('go').onclick();
 
 $('cam').onclick = async () => {
   try {

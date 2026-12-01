@@ -369,7 +369,7 @@ function render() {
   if (mode !== 'idle') return;
   if (!phone) {
     const qr = qrcode(0, 'M');
-    qr.addData(`${base}/control?s=${encodeURIComponent(sessionId)}`);
+    qr.addData(`${base}/legacy-control?s=${encodeURIComponent(sessionId)}`); // debug mode: scanning stays in the old demo
     qr.make();
     $('panel').innerHTML = `<h1>Vergleich dein Handy mit der neuen Galaxy S26 Serie</h1><p>Scanne den Code mit deiner Handykamera.</p><div id="qr">${qr.createSvgTag({ cellSize: 4, margin: 2 })}</div>`;
   } else {

@@ -372,7 +372,7 @@ document.addEventListener('click', (e) => {
 });
 
 // DEBUG (developer only, remove later): switch phone + TV to the old demo (device check, mirror, 3D compare)
-$('#debug').onclick = () => { send({ t: 'btn', name: 'debug' }); setTimeout(() => { location.href = '/legacy-control?s=' + encodeURIComponent(session); }, 150); };
+$('#debug').onclick = () => { send({ t: 'btn', name: 'debug' }); setTimeout(() => { location.href = '/legacy-control?auto&s=' + encodeURIComponent(session); }, 150); };
 
 if (session) { connect(); render(); detect(); } else { st.step = 'nosession'; render(); }
 </script>
