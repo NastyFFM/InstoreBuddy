@@ -60,9 +60,9 @@ const esc = (s) => String(s ?? '–').replace(/[<&]/g, (c) => ({ '<': '&lt;', '&
 // Demo line-up. ponytail: hand-entered from Samsung/GSMArena/press (Dec 2026); check against the official spec sheet before going live.
 const DEMO = [
   { n: 'Galaxy S26', inch: 6.3, res: [1080, 2340], hz: 120, chip: 'Exynos 2600 (EU) / Snapdragon 8 Elite Gen 5', cams: '50 + 12 + 10 MP (3× Zoom)',
-    bat: '4.300 mAh', ram: '12 GB', year: 2026, upd: 2033, color: 0x2b2d31, accent: '#2a3550' },
+    bat: '4.300 mAh', ram: '12 GB', year: 2026, upd: 2033, color: 0x2b2d31, accent: '#2a3550', cam: { type: 'galaxy', n: 3 } },
   { n: 'Galaxy S26 Ultra', inch: 6.9, res: [1440, 3120], hz: 120, chip: 'Snapdragon 8 Elite Gen 5 for Galaxy', cams: '200 + 50 + 50 (5×) + 10 MP (3×)',
-    bat: '5.000 mAh · 60 W', ram: '12 / 16 GB', year: 2026, upd: 2033, color: 0x8d95a6, accent: '#4a3a78' },
+    bat: '5.000 mAh · 60 W', ram: '12 / 16 GB', year: 2026, upd: 2033, color: 0x8d95a6, accent: '#4a3a78', cam: { type: 'ultra', n: 3 } },
 ];
 const K = 0.25; // world units per inch of screen diagonal → phones keep their real size relation
 
@@ -80,23 +80,15 @@ key.position.set(3, 4, 5);
 scene.add(key, new THREE.AmbientLight(0xffffff, 0.15));
 
 // Generic phone: body sized around a screen of w × h world units. ponytail: placeholder geometry, real .glb later.
-function makePhone(w, h, color, el, elW) {
-  const g = new THREE.Group(), bez = 0.035, r = Math.min(w, h) * 0.12;
+// cam: { type: 'galaxy' | 'ultra' | 'island', n } – camera layout on the back
+function makePhone(w, h, color, el, elW, cam = { type: 'galaxy', n: 3 }) {
+  const g = new THREE.Group(), bez = 0.035, r = Math.min(w, h) * 0.12, W = w + 2 * bez, H = h + 2 * bez;
   const metal = new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.15 });
-  g.add(new THREE.Mesh(new RoundedBoxGeometry(w + 2 * bez, h + 2 * bez, 0.085, 6, r), metal));
+  g.add(new THREE.Mesh(new RoundedBoxGeometry(W, H, 0.085, 6, r), metal));
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ color: 0x050608, roughness: 0.1 }));
   glass.position.z = 0.0435;
   g.add(glass);
-  const bw = w * 0.42, bump = new THREE.Mesh(new RoundedBoxGeometry(bw, bw, 0.03, 4, bw * 0.18), metal);
-  bump.position.set(-w / 2 + bw / 2 + 0.06, h / 2 - bw / 2 - 0.06, -0.055);
-  g.add(bump);
-  const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.3, roughness: 0.05, clearcoat: 1 });
-  for (const [x, y] of [[-0.25, 0.25], [-0.25, -0.25], [0.22, 0]]) {
-    const lens = new THREE.Mesh(new THREE.CylinderGeometry(bw * 0.17, bw * 0.17, 0.03, 32), lensMat);
-    lens.rotation.x = Math.PI / 2;
-    lens.position.set(bump.position.x + x * bw, bump.position.y + y * bw, -0.075);
-    g.add(lens);
-  }
+  addCameras(g, W, H, metal, cam);
   el.classList.add('screen');
   el.style.borderRadius = `${(r / w) * elW * 0.8}px`;
   const o = new CSS3DObject(el);
@@ -106,6 +98,48 @@ function makePhone(w, h, color, el, elW) {
   g.userData = { w: w + 2 * bez, h: h + 2 * bez, css: o };
   return g;
 }
+// Back cameras. Galaxy (per the Figma product visuals): no camera island, each lens is its own raised metal ring in
+// a vertical column top left; flash to the right of the top lens. Ultra adds a small periscope lens above the flash and
+// a laser-AF dot next to the middle lens. 'island' = generic square bump (used for the visitor's iPhone).
+const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x07080b, metalness: 0.2, roughness: 0.04, clearcoat: 1 });
+const flashMat = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffe2b0, emissiveIntensity: 0.25, roughness: 0.4 });
+const BACK = -0.0425; // back face of the 0.085-deep body
+function disc(g, x, y, radius, depth, mat, base = BACK) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, depth, 40), mat);
+  m.rotation.x = Math.PI / 2;
+  m.position.set(x, y, base - depth / 2);
+  g.add(m);
+}
+function lens(g, x, y, radius, ring, base = BACK) {
+  disc(g, x, y, radius, 0.022, ring, base); // metal ring
+  disc(g, x, y, radius * 0.74, 0.026, lensGlass, base); // glass, sits slightly prouder than the ring
+}
+function addCameras(g, W, H, metal, cam) {
+  const hsl = metal.color.getHSL({}); // lens rings: same hue as the body, light enough to read on dark phones
+  const ring = new THREE.MeshPhysicalMaterial({ color: new THREE.Color().setHSL(hsl.h, hsl.s * 0.8, Math.max(hsl.l + 0.12, 0.4)), metalness: 0.9, roughness: 0.25 });
+  if (cam.type === 'island') {
+    const bw = W * 0.4, bump = new THREE.Mesh(new RoundedBoxGeometry(bw, bw, 0.03, 4, bw * 0.18), metal);
+    bump.position.set(W / 2 - bw / 2 - 0.07, H / 2 - bw / 2 - 0.07, BACK - 0.012); // top left seen from the back
+    g.add(bump);
+    const spots = cam.n >= 3 ? [[0.25, 0.25], [0.25, -0.25], [-0.22, 0]] : cam.n === 2 ? [[0.22, 0.22], [0.22, -0.22]] : [[0.22, 0.22]];
+    const top = BACK - 0.027; // outer face of the island
+    for (const [x, y] of spots) lens(g, bump.position.x + x * bw, bump.position.y + y * bw, bw * 0.19, ring, top);
+    disc(g, bump.position.x - 0.22 * bw, bump.position.y + 0.3 * bw, bw * 0.06, 0.006, flashMat, top);
+    return;
+  }
+  const ultra = cam.type === 'ultra', rad = W * (ultra ? 0.105 : 0.095), step = rad * 2.3;
+  // model x points right when you look at the SCREEN, so "top left seen from the back" is +x here
+  const x0 = W / 2 - W * 0.21, y0 = H / 2 - W * 0.21, x1 = x0 - rad * 2.05;
+  for (let i = 0; i < Math.max(1, cam.n || 3); i++) lens(g, x0, y0 - i * step, rad, ring);
+  if (ultra) {
+    lens(g, x1, y0 + rad * 0.15, rad * 0.5, ring); // periscope
+    disc(g, x1, y0 - rad * 1.05, rad * 0.24, 0.012, flashMat);
+    disc(g, x1, y0 - step, rad * 0.28, 0.012, lensGlass); // laser AF
+  } else {
+    disc(g, x1 + rad * 0.2, y0, rad * 0.26, 0.012, flashMat);
+  }
+}
+
 // remove a phone for good: GPU buffers + its screen element (CSS3D only cleans up objects removed directly)
 function drop(p) {
   if (!p) return;
@@ -149,7 +183,7 @@ function buildDemos(u) {
   demos.forEach(drop);
   demos = DEMO.map((m) => {
     const aspect = m.res[0] / m.res[1], [w, h] = dims(m.inch, aspect);
-    const p = makePhone(w, h, m.color, specSheet(demoRows(m, u), u ? 'Zum Vergleich' : 'Neu', m.n, m.accent, aspect), SPEC_W);
+    const p = makePhone(w, h, m.color, specSheet(demoRows(m, u), u ? 'Zum Vergleich' : 'Neu', m.n, m.accent, aspect), SPEC_W, m.cam);
     p.userData.label = m.n;
     scene.add(p);
     return p;
@@ -170,7 +204,8 @@ function buildUser(d) {
   sheet.style.width = cw + 'px'; sheet.style.height = ch + 'px';
   sheet.classList.add('hidden');
   el.append(mirror, sheet);
-  user = makePhone(w, h, 0x1c1d21, el, cw);
+  // visitor's phone: iPhone keeps a square camera island, everything else gets the Galaxy-style column
+  user = makePhone(w, h, 0x1c1d21, el, cw, { type: d.sig.isIPhone ? 'island' : 'galaxy', n: d.sig.cams || 3 });
   user.userData.label = 'Dein Handy';
   user.userData.sheet = sheet;
   user.position.set(0, -4, 0); // flies in from below
@@ -225,21 +260,25 @@ buildDemos(null);
 camera.position.z = 8;
 
 const spin = new THREE.Quaternion(), v = new THREE.Vector3(), n = new THREE.Vector3(), toCam = new THREE.Vector3();
+let lastT = 0;
+// easing per frame, scaled to real time so transitions take the same time at 30 or 120 fps
+const ease = (k, dt) => 1 - Math.pow(1 - k, dt * 60);
 renderer.setAnimationLoop((t) => {
+  const dt = Math.min(0.1, (t - lastT) / 1000 || 0.016); lastT = t;
   const { targets, z } = layout(), live = mode === 'compare' && performance.now() - orientAt < 1000;
-  camera.position.z += (z - camera.position.z) * 0.06;
+  camera.position.z += (z - camera.position.z) * ease(0.06, dt);
   spin.setFromEuler(euler.set(0.15 * Math.sin(t / 1700), t / 2400, 0));
   let labels = '';
   for (const p of [user, ...demos].filter(Boolean)) {
     const tx = targets.get(p), on = tx !== undefined;
-    p.position.x += ((on ? tx : p.position.x) - p.position.x) * 0.08;
-    p.position.y += ((on ? 0 : -5) - p.position.y) * 0.08;
+    p.position.x += ((on ? tx : p.position.x) - p.position.x) * ease(0.08, dt);
+    p.position.y += ((on ? 0 : -5) - p.position.y) * ease(0.08, dt);
     p.visible = on || p.position.y > -4.5;
     // CSS3D checks its own flag (not the parent's), and backface-visibility doesn't hold in Chrome's CSS3D layer:
     // hide the screen as soon as it faces away from the camera
     p.userData.css.visible = p.visible && n.set(0, 0, 1).applyQuaternion(p.quaternion).dot(toCam.subVectors(camera.position, p.position)) > 0;
     const goal = mode === 'mirror' ? ident : live ? target : mode === 'compare' ? ident : spin;
-    p.quaternion.slerp(goal, live ? 0.25 : 0.06);
+    p.quaternion.slerp(goal, ease(live ? 0.25 : 0.06, dt));
     if (on) { // label under the phone, projected to screen pixels
       v.set(p.position.x, p.position.y - p.userData.h / 2 - 0.12, 0).project(camera);
       labels += `<div style="left:${(v.x + 1) * 50}vw;top:${(1 - v.y) * 50}vh">${esc(p.userData.label)}</div>`;
