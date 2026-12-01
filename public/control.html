@@ -193,6 +193,25 @@ addEventListener('deviceorientation', (e) => {
   lastOrient = now;
   send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o: screen.orientation?.angle ?? 0 });
 });
+// Recalibrate: restart the whole motion pipeline (permission, sensor stream, zero point) – for when the phone stops
+// delivering sensor data or the pointer has drifted. Must run inside a tap (iPhone permission).
+async function recalibrate() {
+  try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch {}
+  gyroOn = true; st.motion = 'motion'; lastOrient = 0; stallWarned = false;
+  hl.zero = null; hl.target = 0; // Horizontal Lock: current position = upright
+  send({ t: 'btn', name: 'recenter' });
+  if (navigator.vibrate) navigator.vibrate(30);
+  toast('Recalibrated – point your phone at the TV.');
+  push(); render();
+  setTimeout(() => { if (!lastOrient) toast('No motion data – check motion access or switch to touch.'); }, 1500);
+}
+// motion stopped arriving while the phone should be a remote → say so once (recalibrate fixes it)
+let stallWarned = false;
+setInterval(() => {
+  if (st.step !== '06' || st.motion !== 'motion' || !gyroOn || !lastOrient || stallWarned) return;
+  if (performance.now() - lastOrient > 2500) { stallWarned = true; toast(inCam() ? 'Motion data stopped – tap “Recalibrate”.' : 'Motion data stopped – tap the circle to recalibrate.'); }
+}, 1000);
+
 async function allowMotion() {
   let answer = 'granted';
   try { if (typeof window.DeviceOrientationEvent?.requestPermission === 'function') answer = await DeviceOrientationEvent.requestPermission(); } catch {}
@@ -252,7 +271,7 @@ const SCREENS = {
       <button class="pill ${st.motion === 'touch' ? 'p-ok' : 'p-chip'}" data-act="touch" style="min-width:174px">${st.motion === 'touch' ? 'Touch on' : 'Switch to touch'}</button></div>
     <div class="pad" id="pad"><img src="${F}pad-outer.svg" width="242" height="242" alt=""><img src="${F}pad-inner.svg" width="152" height="152" alt=""><img class="knob" id="knob" src="${F}target-pad.svg" width="60" height="60" alt=""></div>
     <p class="center" style="font-weight:600;font-size:17px;margin-top:16px">${st.motion === 'touch' ? 'Drag to focus' : 'Point to focus'}</p>
-    <p class="center muted" style="font-size:14px;margin-top:14px">Tilt to rotate the 3D device</p>
+    <p class="center muted" style="font-size:14px;margin-top:14px">${st.motion === 'touch' ? 'Tilt to rotate the 3D device' : 'Tilt to rotate · tap the circle to recalibrate'}</p>
     <div class="zooms"><button class="pill p-white" data-act="zoomOut">−  Zoom out</button><button class="pill p-white" data-act="recenter">Recenter</button><button class="pill p-white" data-act="zoomIn">Zoom in  +</button></div></main>
     <div class="bottom" style="padding-top:13px"><button class="cta" data-act="offer">Receive your personal Galaxy offer</button>
       <button class="cta ghost" data-act="all">Compare another feature</button></div>`,
@@ -351,6 +370,7 @@ function wireCam() {
     if (!b) return;
     if (b.dataset.cam === 'lock') { st.hlock = !st.hlock; push(); render(); }
     if (b.dataset.cam === 'exit') go('04');
+    if (b.dataset.cam === 'recal') recalibrate();
   };
 }
 
@@ -387,6 +407,7 @@ function wirePad() {
     send({ t: 'orient', pad: [+x.toFixed(3), +y.toFixed(3)] });
   };
   pad.onpointerdown = (e) => { pad.setPointerCapture(e.pointerId); move(e); };
+  pad.onclick = () => { if (st.motion === 'motion') recalibrate(); }; // motion mode: the circle is the recalibrate button
   pad.onpointermove = (e) => { if (e.buttons || e.pointerType === 'touch') move(e); };
 }
 

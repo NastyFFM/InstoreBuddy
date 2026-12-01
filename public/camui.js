@@ -44,6 +44,7 @@ export const CAM_CSS = `
 .cam-zoom { position:absolute; left:0; right:0; top:494px; display:flex; justify-content:center; gap:10px; }
 .cam-zoom span { width:34px; height:34px; border-radius:50%; background:rgba(0,0,0,.5); display:grid; place-items:center; font-size:11px; font-weight:700; }
 .cam-zoom .sel { color:#ffc93c; }
+.cam-recal { position:absolute; left:50%; top:442px; transform:translateX(-50%); height:32px; padding:0 14px; border-radius:16px; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.5); font-size:12px; font-weight:600; white-space:nowrap; }
 .cam-ctrl { position:absolute; left:0; right:0; top:548px; height:76px; }
 .cam-thumb { position:absolute; left:42px; top:16px; width:44px; height:44px; border-radius:50%; background:url(${SCENE.poster}) 54% 70% / 500% no-repeat; border:2px solid rgba(255,255,255,.7); }
 .cam-rec { position:absolute; left:50%; top:3px; width:70px; height:70px; margin-left:-35px; border-radius:50%; background:#fff; display:grid; place-items:center; }
@@ -73,7 +74,8 @@ export function camHTML(lock) {
     <div class="cam-vf"><div class="cam-world">${sceneVideo()}</div><div class="cam-grid"></div><div class="cam-shade"></div>
       <button class="cam-toggle ${lock ? 'on' : ''}" data-cam="lock"><span><small>HORIZONTAL LOCK</small>${lock ? 'ON' : 'OFF'}</span><span class="sw"></span></button>
       <p class="cam-hint">${lock ? 'Tap to turn Horizontal Lock off' : 'Tap to turn Horizontal Lock on'}</p>
-      <div class="cam-zoom"><span>0.6</span><span class="sel">1×</span><span>2</span></div></div>
+      <div class="cam-zoom"><span>0.6</span><span class="sel">1×</span><span>2</span></div>
+      <button class="cam-recal" data-cam="recal">⟲  Recalibrate</button></div>
     <div class="cam-ctrl"><div class="cam-thumb"></div><div class="cam-rec"><i></i></div><div class="cam-flip">${svg(FLIP)}</div></div>
     <div class="cam-modes"><span>NIGHT</span><span>PHOTO</span><b>VIDEO</b><span>PRO VIDEO</span><span>MORE</span></div>
     <div class="cam-home"></div>${loadingHTML()}</div>`;

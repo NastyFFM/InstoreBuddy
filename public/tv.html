@@ -310,7 +310,7 @@ function handle(m) {
     if (m.step !== flow?.step) { zero = null; last = null; focused = null; hlTarget = 0; }
     flow = m;
   }
-  else if (m.t === 'btn' && m.name === 'recenter') { zero = last; ptr.x = 785; ptr.y = 323; }
+  else if (m.t === 'btn' && m.name === 'recenter') { zero = null; last = null; ptr.x = 785; ptr.y = 323; } // next fresh sample = centre
   else if (m.t === 'ui') { // mirrored taps on the camera UI + the phone's video clock
     if (m.tap && $('#hlScreen')) camTap($('#hlScreen'), m.tap[0], m.tap[1]);
     if (Number.isFinite(m.vt)) clock.t0 = performance.now() - m.vt * 1000;
