@@ -238,7 +238,7 @@ let client = null;
 function push() {
   if (!client?.connected || !sig.screen) return;
   client.publish(topic + '/device', JSON.stringify({ name: sig.isIPhone ? null : androidName(), confirmed: confirmed?.n || null,
-    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], sig }));
+    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], sig }), { qos: 1, retain: true }); // retained: display gets it again after a reconnect
 }
 function connect() {
   const status = t => { $('link').textContent = t; $('link').classList.remove('hidden'); };
