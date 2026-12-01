@@ -41,6 +41,7 @@
   body.dark .bottom { background:#11142a; }
   .cta { display:block; width:100%; height:52px; border-radius:26px; background:var(--blue); color:#fff; font-weight:600; font-size:14px; text-align:center; }
   .cta:disabled { opacity:.45; }
+  .cta.ghost { height:48px; margin-top:10px; background:#fff; color:var(--ink); border:1px solid #bfc7d9; }
   body.dark .cta { background:#e0dcff; color:#101116; }
   .second { display:block; width:100%; margin-top:15px; color:var(--mute); font-weight:500; font-size:13px; text-align:center; }
   .center { text-align:center; }
@@ -61,7 +62,7 @@
   .pad { position:relative; width:242px; height:242px; margin:28px auto 0; touch-action:none; }
   .pad img { position:absolute; inset:0; margin:auto; pointer-events:none; }
   .pad .knob { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px; transition:transform .05s; }
-  .zooms { display:flex; gap:8px; margin-top:18px; } .zooms button { flex:1; justify-content:center; }
+  .zooms { display:flex; gap:8px; margin-top:16px; } .zooms button { flex:1; justify-content:center; }
   .bubble { margin:36px 0 0 46px; padding:17px 16px; background:var(--blue); color:#fff; border-radius:18px; font-weight:500; font-size:16px; }
   .answer { margin-top:27px; padding:16px; border-radius:20px; }
   .answer .who { display:flex; align-items:center; gap:12px; color:var(--blue); font-weight:600; font-size:14px; }
@@ -231,15 +232,16 @@ const SCREENS = {
     <p class="muted" style="margin:30px 11px 0;font-size:14px">You can switch to touch at any time.</p></main>
     ${bottom('Allow motion & I’m ready', 'motion', 'Use touch controls instead', 'touch')}`,
   '06': () => `${header(pillConn())}<main><h1>${esc(FEATURES[st.feature].label)} controller</h1>
-    <p class="sub" style="margin-top:30px">${esc(curName())}  →  ${esc(nw().name)}</p>
+    <p style="text-align:right;margin-top:15px"><button data-act="askAi" style="color:var(--mute);font-weight:500;font-size:12px">Ask AI promoter</button></p>
+    <p class="sub" style="margin-top:18px">${esc(curName())}  →  ${esc(nw().name)}</p>
     <div class="toggles"><button class="pill ${st.motion === 'motion' ? 'p-ok' : 'p-chip'}" data-act="motionOn" style="min-width:121px">${st.motion === 'motion' ? 'Motion on' : 'Use motion'}</button>
       <button class="pill ${st.motion === 'touch' ? 'p-ok' : 'p-chip'}" data-act="touch" style="min-width:174px">${st.motion === 'touch' ? 'Touch on' : 'Switch to touch'}</button></div>
     <div class="pad" id="pad"><img src="${F}pad-outer.svg" width="242" height="242" alt=""><img src="${F}pad-inner.svg" width="152" height="152" alt=""><img class="knob" id="knob" src="${F}target-pad.svg" width="60" height="60" alt=""></div>
     <p class="center" style="font-weight:600;font-size:17px;margin-top:16px">${st.motion === 'touch' ? 'Drag to focus' : 'Point to focus'}</p>
     <p class="center muted" style="font-size:14px;margin-top:14px">Tilt to rotate the 3D device</p>
     <div class="zooms"><button class="pill p-white" data-act="zoomOut">−  Zoom out</button><button class="pill p-white" data-act="recenter">Recenter</button><button class="pill p-white" data-act="zoomIn">Zoom in  +</button></div></main>
-    <div class="bottom"><button class="cta" data-act="offer">Receive your personal Galaxy offer</button>
-      <p class="second"><button data-act="all" style="color:inherit">All features</button>     ·     <button data-act="askAi" style="color:inherit">Ask AI promoter</button></p></div>`,
+    <div class="bottom" style="padding-top:13px"><button class="cta" data-act="offer">Receive your personal Galaxy offer</button>
+      <button class="cta ghost" data-act="all">Compare another feature</button></div>`,
   '07': () => {
     const f = FEATURES[st.feature], ai = st.ai || { q: f.q, a: f.phoneA };
     return `${header(pillConn())}<main><h1>Your AI promoter</h1><p class="sub" style="margin-top:30px">Ask about the Galaxy you’re exploring.</p>
