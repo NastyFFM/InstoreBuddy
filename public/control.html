@@ -111,6 +111,11 @@
 <script type="module">
 import { sig, collect, matchIPhone, androidName } from './detect.js';
 import { NEW, NEW_ORDER, CATALOG, POPULAR, find, adHoc, value, fmt, FEATURES, FEATURE_ORDER, FREE_ANSWER } from './flow-data.js';
+import { CAM_W, CAM_H, CAM_CSS, camHTML, camApply, rollOf } from './camui.js';
+document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
+  body.camera, body.camera #app { background:#000; }
+  .camwrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; }
+  #camroot { width:${CAM_W}px; height:${CAM_H}px; flex:none; transform-origin:50% 50%; }</style>`);
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
@@ -120,7 +125,7 @@ const session = new URLSearchParams(location.search).get('s');
 // ---- journey state (moment numbers as in the Figma file)
 const st = { step: 'connect', cur: null, candidates: [], search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1,
   storage: null, storageHelp: false, screen: null, power: 'yes', body: 'none', ai: null, offer: null, display: '04', help: false,
-  hlock: false, roll: 0 }; // hlock: Horizontal Lock on/off, roll: touch-slider angle
+  hlock: true }; // hlock: Horizontal Lock on/off (starts on, second stage: off)
 
 // ---- connection to the TV (same pattern as MarshallMission: pid in localStorage, 1 s reconnect)
 let pid = '';
@@ -175,6 +180,14 @@ async function wakeLock() {
 }
 addEventListener('deviceorientation', (e) => {
   if (!gyroOn || st.motion !== 'motion' || e.alpha == null) return;
+  if (inCam()) { // Horizontal Lock: the phone computes its own roll (no lag on its own screen) and sends it to the TV
+    lastOrient = performance.now(); // sensor data arrives (allowMotion's touch fallback checks this)
+    const r = rollOf(e.beta, e.gamma);
+    if (r === null) return;
+    if (hl.zero === null) hl.zero = r;
+    hl.target = ((r - hl.zero + 540) % 360) - 180;
+    return;
+  }
   const now = performance.now();
   if (now - lastOrient < 15) return;
   lastOrient = now;
@@ -305,22 +318,38 @@ const SCREENS = {
     ${bottom('View my saved offer', 'viewSaved', 'Compare another phone', 'again', !saved())}`,
 };
 
-// Horizontal Lock controller: rotate the phone (or drag the slider) – first without, then with the lock
+// ---- Horizontal Lock: full-screen camera UI, identical to the virtual phone on the TV (lock on first, then off)
+const hl = { tilt: 0, target: 0, zero: null, sent: null, sentAt: 0, drag: null };
+const inCam = () => st.step === '06' && st.feature === 'hlock';
 function hlockScreen() {
-  const touch = st.motion === 'touch';
-  return `${header(pillConn())}<main><h1>Horizontal Lock</h1>
-    <p style="text-align:right;margin-top:15px"><button data-act="askAi" style="color:var(--mute);font-weight:500;font-size:12px">Ask AI promoter</button></p>
-    <p class="sub" style="margin-top:18px">${esc(nw().name)}  ·  Super Steady video</p>
-    <div class="toggles"><button class="pill ${!touch ? 'p-ok' : 'p-chip'}" data-act="motionOn" style="min-width:121px">${!touch ? 'Motion on' : 'Use motion'}</button>
-      <button class="pill ${touch ? 'p-ok' : 'p-chip'}" data-act="touch" style="min-width:174px">${touch ? 'Touch on' : 'Switch to touch'}</button></div>
-    <div class="halo" style="margin-top:26px"><img src="${F}controller-halo.svg" width="184" height="184" alt=""><img src="/assets/icon-hlock.svg" width="84" height="84" alt=""></div>
-    <p class="center" style="font-weight:600;font-size:17px;margin-top:18px">${st.hlock ? 'Horizontal Lock is on' : touch ? 'Drag to rotate the camera' : 'Rotate your phone'}</p>
-    <p class="center muted" style="font-size:14px;margin-top:10px">${st.hlock ? 'Turn your phone – the horizon in your video stays level.' : 'Turn it like a steering wheel and watch your video tilt on the TV.'}</p>
-    ${touch ? `<input id="roll" type="range" min="-90" max="90" value="${st.roll}" style="width:100%;margin-top:18px;accent-color:#284ff0">` : ''}
-    <button class="cta ${st.hlock ? 'ghost' : ''}" data-act="hlock" style="margin-top:20px">${st.hlock ? 'Turn off Horizontal Lock' : 'Turn on Horizontal Lock'}</button>
-    <div class="zooms" style="justify-content:center"><button class="pill p-white" data-act="recenter" style="flex:none">Recenter</button></div></main>
-    <div class="bottom" style="padding-top:13px"><button class="cta" data-act="offer">Receive your personal Galaxy offer</button>
-      <button class="cta ghost" data-act="all">Compare another feature</button></div>`;
+  const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
+  return `<div class="camwrap"><div id="camroot" style="transform:scale(${s})">${camHTML(st.hlock)}</div></div>`;
+}
+requestAnimationFrame(function camLoop(now) {
+  if (inCam() && $('#camroot')) {
+    hl.tilt += (hl.target - hl.tilt) * 0.3;
+    camApply($('#camroot'), hl.tilt);
+    if (now - hl.sentAt > 30 && Math.abs(hl.tilt - (hl.sent ?? 1e9)) > 0.1) { send({ t: 'orient', roll: +hl.tilt.toFixed(2) }); hl.sent = hl.tilt; hl.sentAt = now; }
+  }
+  requestAnimationFrame(camLoop);
+});
+addEventListener('resize', () => { if (inCam()) render(); });
+// taps on the camera UI: shown on the TV too (design coordinates), lock toggle + exit; touch fallback = drag to rotate
+function wireCam() {
+  const root = $('#camroot'), s = root.getBoundingClientRect().width / CAM_W;
+  const pt = (e) => { const r = root.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / s), Math.round((e.clientY - r.top) / s)]; };
+  root.onpointerdown = (e) => {
+    send({ t: 'ui', tap: pt(e) });
+    if (st.motion !== 'motion' && e.target.closest('.cam-vf') && !e.target.closest('button')) hl.drag = { x: e.clientX, t: hl.target };
+  };
+  root.onpointermove = (e) => { if (hl.drag) hl.target = Math.max(-90, Math.min(90, hl.drag.t + (e.clientX - hl.drag.x) * 0.4)); };
+  root.onpointerup = root.onpointercancel = () => { hl.drag = null; };
+  root.onclick = (e) => {
+    const b = e.target.closest('[data-cam]');
+    if (!b) return;
+    if (b.dataset.cam === 'lock') { st.hlock = !st.hlock; push(); render(); }
+    if (b.dataset.cam === 'exit') go('04');
+  };
 }
 
 // the redemption QR carries the code for the promoter (promoter page = phase 2)
@@ -335,14 +364,14 @@ function toast(t) { const d = document.createElement('div'); d.className = 'toas
 
 function render() {
   document.body.classList.toggle('dark', st.step === '11');
+  document.body.classList.toggle('camera', inCam());
   $('#app').innerHTML = SCREENS[st.step]();
   $('#debug').hidden = !session || dead;
   if (st.step === '03') {
     const q = $('#q');
     q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   }
-  if (st.step === '06' && st.feature !== 'hlock') wirePad();
-  if ($('#roll')) $('#roll').oninput = (e) => { st.roll = +e.target.value; send({ t: 'orient', roll: st.roll }); };
+  if (st.step === '06') { if (inCam()) wireCam(); else wirePad(); }
   if (st.step === '07') $('#askForm').onsubmit = (e) => { e.preventDefault(); const v = $('#askIn').value.trim(); if (!v) return; st.ai = { q: v, a: FREE_ANSWER }; render(); };
 }
 
@@ -364,8 +393,7 @@ const ACT = {
   yes: () => go('04'), choose: () => { st.search = ''; go('03'); }, help: () => { st.help = true; render(); },
   pick: (el) => { st.cur = find(el.dataset.name); render(); }, use: () => go('04'),
   change: () => { st.newKey = NEW_ORDER[(NEW_ORDER.indexOf(st.newKey) + 1) % NEW_ORDER.length]; push(); render(); },
-  feature: (el) => { st.feature = el.dataset.f; st.zoom = 1; st.hlock = false; st.roll = 0; go(st.motion ? '06' : '05'); }, // hlock: always start without the lock
-  hlock: () => { st.hlock = !st.hlock; push(); render(); },
+  feature: (el) => { st.feature = el.dataset.f; st.zoom = 1; st.hlock = true; hl.zero = null; hl.target = 0; go(st.motion ? '06' : '05'); }, // hlock: starts with the lock on
   more: () => toast('More features coming soon.'), all: () => go('04'),
   askAi: () => { st.ai = null; go('07'); }, controls: () => go(st.motion ? '06' : '05'),
   motion: allowMotion, motionOn: allowMotion,

@@ -1,0 +1,88 @@
+// Samsung-style camera UI for the Horizontal Lock demo. Same markup and state on the visitor's phone (full screen)
+// and inside the virtual phone on the TV, so both show the same picture (our "mirror" for this feature).
+// ponytail: hand-built look-alike of the camera app; swap for the official UI kit if Samsung provides one.
+export const CAM_W = 360, CAM_H = 720; // design size of the UI (portrait 1:2)
+
+// The scene (still photo, stands in for video) in TV stage coordinates (960 × 540). The virtual phone stands at px/py.
+export const SCENE = (() => {
+  const s = { img: '/assets/skateboard.jpg', ar: 2400 / 1339, px: 500, py: 305, sw: 170, sh: 340, DH: 600 };
+  s.DW = s.DH * s.ar;
+  s.ox = Math.min(0, Math.max(960 - s.DW, s.px - 0.47 * s.DW)); // skater (x ≈ 47 % of the photo) behind the phone
+  s.oy = (540 - s.DH) / 2;
+  s.cx = s.px - s.ox; s.cy = s.py - s.oy; // phone centre in photo coordinates
+  s.k = CAM_W / s.sw; // UI px per stage px
+  return s;
+})();
+
+const VF = { l: 8, t: 58, w: 344, h: 468 }; // viewfinder
+
+export const CAM_CSS = `
+.cam { position:relative; width:${CAM_W}px; height:${CAM_H}px; background:#000; color:#fff; overflow:hidden; font-family:Inter, system-ui, sans-serif; user-select:none; }
+.cam * { box-sizing:border-box; }
+.cam button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+.cam-exit { position:absolute; left:12px; top:13px; height:30px; padding:0 12px; border-radius:15px; background:rgba(255,255,255,.16); font-size:12px; font-weight:600; z-index:3; }
+.cam-top { position:absolute; right:14px; top:13px; height:30px; display:flex; align-items:center; gap:13px; font-size:10px; font-weight:700; z-index:3; }
+.cam-top .box { border:1.5px solid currentColor; border-radius:4px; padding:1px 3px; }
+.cam-top .on { color:#ffc93c; }
+.cam-vf { position:absolute; left:${VF.l}px; top:${VF.t}px; width:${VF.w}px; height:${VF.h}px; border-radius:18px; overflow:hidden; background:#111; touch-action:none; }
+.cam-world { position:absolute; left:0; top:0; width:${SCENE.DW}px; height:${SCENE.DH}px; background:url(${SCENE.img}) 0 0 / 100% 100% no-repeat; transform-origin:0 0; }
+.cam-grid { position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255,255,255,.35) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.35) 66.66%, transparent calc(66.66% + .5px)),
+             linear-gradient(transparent calc(33.33% - .5px), rgba(255,255,255,.35) 33.33%, transparent calc(33.33% + .5px), transparent calc(66.66% - .5px), rgba(255,255,255,.35) 66.66%, transparent calc(66.66% + .5px)); }
+.cam-lock { position:absolute; left:${-VF.l}px; top:${-VF.t}px; width:${CAM_W}px; height:${CAM_H}px; transform-origin:50% 50%; border:2px solid rgba(255,255,255,.9); border-radius:16px; box-shadow:0 0 0 3000px rgba(0,0,0,.62); pointer-events:none; }
+.cam-pill { position:absolute; left:50%; top:12px; transform:translateX(-50%); height:30px; padding:0 13px; border-radius:15px; background:rgba(0,0,0,.6); font-size:12px; font-weight:600; white-space:nowrap; display:flex; align-items:center; gap:7px; }
+.cam-pill i { width:8px; height:8px; border-radius:50%; background:#8a8d99; } .cam-pill.on i { background:#ffc93c; }
+.cam-zoom { position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center; gap:10px; }
+.cam-zoom span { width:34px; height:34px; border-radius:50%; background:rgba(0,0,0,.5); display:grid; place-items:center; font-size:11px; font-weight:700; }
+.cam-zoom .sel { color:#ffc93c; }
+.cam-ctrl { position:absolute; left:0; right:0; top:548px; height:76px; }
+.cam-thumb { position:absolute; left:42px; top:16px; width:44px; height:44px; border-radius:50%; background:url(${SCENE.img}) 47% 40% / 400% no-repeat; border:2px solid rgba(255,255,255,.7); }
+.cam-rec { position:absolute; left:50%; top:3px; width:70px; height:70px; margin-left:-35px; border-radius:50%; background:#fff; display:grid; place-items:center; }
+.cam-rec i { width:26px; height:26px; border-radius:50%; background:#ff3b30; }
+.cam-flip { position:absolute; right:42px; top:16px; width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.16); display:grid; place-items:center; }
+.cam-modes { position:absolute; left:0; right:0; top:654px; display:flex; justify-content:center; gap:20px; font-size:12px; font-weight:600; color:rgba(255,255,255,.65); letter-spacing:.02em; }
+.cam-modes b { color:#fff; }
+.cam-home { position:absolute; left:50%; bottom:9px; width:110px; height:4px; margin-left:-55px; border-radius:2px; background:rgba(255,255,255,.8); }
+.cam-tap { position:absolute; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; background:rgba(255,255,255,.5); pointer-events:none; animation:camtap .55s ease-out forwards; z-index:9; }
+@keyframes camtap { from { transform:scale(.3); opacity:1; } to { transform:scale(1.5); opacity:0; } }
+`;
+
+const svg = (d, on) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${on ? 'class="on"' : ''}>${d}</svg>`;
+const FLASH_OFF = '<path d="M13 2 5 13h6l-1 9 8-11h-6l1-9Z"/><path d="M3 3l18 18"/>';
+const STEADY = '<circle cx="14" cy="4.5" r="2"/><path d="m6 21 4-7 3 2 1 5M8 11l3-4 4 1 3 3M10 14l-3-1"/>'; // Super Steady (running figure)
+const FLIP = '<path d="M20 11a8 8 0 0 0-14.9-3M4 13a8 8 0 0 0 14.9 3"/><path d="M5 3v5h5M19 21v-5h-5"/>';
+
+// data-cam="lock" toggles Horizontal Lock, data-cam="exit" leaves to the feature selection (wired by the phone page)
+export function camHTML(lock) {
+  return `<div class="cam">
+    <button class="cam-exit" data-cam="exit">✕  Features</button>
+    <div class="cam-top">${svg(FLASH_OFF)}<button data-cam="lock" aria-label="Horizontal Lock">${svg(STEADY, lock)}</button><span>QHD 30</span><span class="box">HDR</span></div>
+    <div class="cam-vf"><div class="cam-world"></div><div class="cam-grid"></div>${lock ? '<div class="cam-lock"></div>' : ''}
+      <button class="cam-pill ${lock ? 'on' : ''}" data-cam="lock"><i></i>Horizontal Lock · ${lock ? 'On' : 'Off'}</button>
+      <div class="cam-zoom"><span>0.6</span><span class="sel">1×</span><span>2</span></div></div>
+    <div class="cam-ctrl"><div class="cam-thumb"></div><div class="cam-rec"><i></i></div><div class="cam-flip">${svg(FLIP)}</div></div>
+    <div class="cam-modes"><span>NIGHT</span><span>PHOTO</span><b>VIDEO</b><span>PRO VIDEO</span><span>MORE</span></div>
+    <div class="cam-home"></div></div>`;
+}
+
+// tilt in degrees, clockwise = +. The viewfinder is a window onto the scene: the picture turns against the phone, so it
+// stays level in the world. With the lock the recorded frame is level and as big as the upright screen (outside: dark).
+export function camApply(root, tilt) {
+  const w = root.querySelector('.cam-world'), l = root.querySelector('.cam-lock');
+  if (!w) return;
+  w.style.transform = `translate(${CAM_W / 2 - VF.l}px, ${CAM_H / 2 - VF.t}px) rotate(${-tilt}deg) scale(${SCENE.k}) translate(${-SCENE.cx}px, ${-SCENE.cy}px)`;
+  if (l) l.style.transform = `rotate(${-tilt}deg)`;
+}
+
+export function camTap(root, x, y) {
+  const d = document.createElement('div');
+  d.className = 'cam-tap'; d.style.left = x + 'px'; d.style.top = y + 'px';
+  root.querySelector('.cam').appendChild(d);
+  setTimeout(() => d.remove(), 600);
+}
+
+// phone roll in the screen plane from deviceorientation (world "up" in device coordinates), clockwise = +
+export function rollOf(b, g) {
+  const r = Math.PI / 180, ux = -Math.cos(b * r) * Math.sin(g * r), uy = Math.sin(b * r);
+  return Math.hypot(ux, uy) < 0.25 ? null : -Math.atan2(ux, uy) / r; // null: phone lies flat, roll undefined
+}

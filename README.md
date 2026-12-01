@@ -28,7 +28,7 @@ User-Flow und Design kommen aus Figma („M · Paired UI journey“, 14 Momente,
 - `public/flow-data.js` – Modellkatalog, neue Galaxy-Modelle, Hotspots, Feature-Texte, AI-Antworten und die **illustrative** Trade-in-Formel (ersetzt später der Quote-Service).
 - `public/detect.js` – Geräteerkennung.
 - `public/assets/figma/` – Bilder und Icons aus Figma. `public/assets/skateboard.jpg` – Szene für die Horizontal-Lock-Simulation (Original in `Assets/`).
-- **Horizontal Lock** (Feature-Karte auf 04): Das Handy dreht per Bewegungssensor (oder Slider) ein virtuelles Handy vor dem Foto; rechts läuft die „Aufnahme“ im Hochformat – erst ohne Lock (Horizont kippt), dann mit (Horizont bleibt gerade).
+- **Horizontal Lock** (Feature-Karte auf 04): Handy zeigt die Samsung-Kamera-UI (`public/camui.js`), das virtuelle Handy auf dem TV dieselbe UI (gleicher Code, Taps werden gespiegelt). Drehen per Bewegungssensor (Touch: im Sucher ziehen). Start mit Lock an (heller, gerader Rahmen in Größe des aufrechten Handys, Aufnahme rechts bleibt gerade), dann Lock aus (Aufnahme kippt). „✕ Features“ führt zurück zu 04.
 
 ### Debug: alte Demo (kommt später raus)
 
