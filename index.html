@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InstoreBuddy – Handy-Check</title>
+<style>
+  :root { --bg:#0e0f12; --card:#1a1c22; --line:#2a2d36; --fg:#f2f3f5; --mute:#9aa0ab; --acc:#5b8cff; --ok:#3ecf8e; --warn:#f5a524; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:560px; margin:0 auto; padding:24px 16px 64px; }
+  h1 { font-size:28px; margin:8px 0 4px; letter-spacing:-.02em; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--mute); margin:28px 0 10px; }
+  p { color:var(--mute); margin:6px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
+  .hero { font-size:24px; font-weight:700; margin:4px 0; }
+  .tag { display:inline-block; font-size:12px; padding:2px 8px; border-radius:99px; background:var(--line); color:var(--mute); margin-right:6px; }
+  .tag.ok { background:rgba(62,207,142,.15); color:var(--ok); }
+  .tag.warn { background:rgba(245,165,36,.15); color:var(--warn); }
+  button { font:inherit; font-weight:600; border:0; border-radius:12px; padding:14px 18px; width:100%; margin:6px 0; cursor:pointer; background:var(--acc); color:#fff; }
+  button.ghost { background:transparent; border:1px solid var(--line); color:var(--fg); }
+  button.pick { background:var(--card); border:1px solid var(--line); color:var(--fg); text-align:left; display:flex; justify-content:space-between; align-items:center; }
+  button.pick.sel { border-color:var(--ok); }
+  button:disabled { opacity:.5; }
+  select { font:inherit; width:100%; padding:12px; border-radius:12px; background:var(--card); color:var(--fg); border:1px solid var(--line); margin:6px 0; }
+  dl { display:grid; grid-template-columns:minmax(110px,40%) 1fr; gap:6px 12px; margin:0; font-size:14px; }
+  dt { color:var(--mute); }
+  dd { margin:0; word-break:break-word; font-family:ui-monospace, Menlo, monospace; font-size:13px; }
+  .hidden { display:none; }
+  .small { font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="start">
+    <h1>Welches Handy hast du?</h1>
+    <p>Wir lesen ein paar technische Werte aus deinem Browser aus und erkennen daraus dein Modell. Alles bleibt auf deinem Gerät, es wird nichts gespeichert oder gesendet.</p>
+    <button id="go">Handy-Check starten</button>
+  </section>
+
+  <section id="busy" class="hidden">
+    <h1>Moment …</h1>
+    <p id="busyText">Messe dein Gerät.</p>
+  </section>
+
+  <section id="result" class="hidden">
+    <h2>Ergebnis</h2>
+    <div class="card" id="verdict"></div>
+    <div id="pickWrap"></div>
+    <div id="camWrap" class="card hidden">
+      <p class="small">Genauer werden: Mit Kamera-Freigabe zählen wir deine Kameras (nur kurz, kein Bild wird aufgenommen).</p>
+      <button id="cam" class="ghost">Kameras prüfen</button>
+    </div>
+    <button id="share" class="ghost">Ergebnis teilen / kopieren</button>
+    <h2>Gemessene Signale</h2>
+    <div class="card"><dl id="signals"></dl></div>
+  </section>
+</main>
+
+<script>
+// ponytail: hand-maintained list; swap for a device DB (51Degrees, DeviceAtlas, WURFL) when going beyond the prototype.
+// w/h = CSS points portrait, d = devicePixelRatio, cam = back cameras (1/2/3), tele = has telephoto, min/max = supported iOS major.
+const IPHONES = [
+  ['iPhone XR',2018,'A12',414,896,2,1,0,12,18], ['iPhone XS',2018,'A12',375,812,3,2,1,12,18], ['iPhone XS Max',2018,'A12',414,896,3,2,1,12,18],
+  ['iPhone 11',2019,'A13',414,896,2,2,0,13], ['iPhone 11 Pro',2019,'A13',375,812,3,3,1,13], ['iPhone 11 Pro Max',2019,'A13',414,896,3,3,1,13],
+  ['iPhone SE (2. Gen)',2020,'A13',375,667,2,1,0,13],
+  ['iPhone 12 mini',2020,'A14',375,812,3,2,0,14], ['iPhone 12',2020,'A14',390,844,3,2,0,14], ['iPhone 12 Pro',2020,'A14',390,844,3,3,1,14], ['iPhone 12 Pro Max',2020,'A14',428,926,3,3,1,14],
+  ['iPhone 13 mini',2021,'A15',375,812,3,2,0,15], ['iPhone 13',2021,'A15',390,844,3,2,0,15], ['iPhone 13 Pro',2021,'A15',390,844,3,3,1,15], ['iPhone 13 Pro Max',2021,'A15',428,926,3,3,1,15],
+  ['iPhone SE (3. Gen)',2022,'A15',375,667,2,1,0,15],
+  ['iPhone 14',2022,'A15',390,844,3,2,0,16], ['iPhone 14 Plus',2022,'A15',428,926,3,2,0,16], ['iPhone 14 Pro',2022,'A16',393,852,3,3,1,16], ['iPhone 14 Pro Max',2022,'A16',430,932,3,3,1,16],
+  ['iPhone 15',2023,'A16',393,852,3,2,0,17], ['iPhone 15 Plus',2023,'A16',430,932,3,2,0,17], ['iPhone 15 Pro',2023,'A17 Pro',393,852,3,3,1,17], ['iPhone 15 Pro Max',2023,'A17 Pro',430,932,3,3,1,17],
+  ['iPhone 16',2024,'A18',393,852,3,2,0,18], ['iPhone 16 Plus',2024,'A18',430,932,3,2,0,18], ['iPhone 16 Pro',2024,'A18 Pro',402,874,3,3,1,18], ['iPhone 16 Pro Max',2024,'A18 Pro',440,956,3,3,1,18],
+  ['iPhone 16e',2025,'A18',390,844,3,1,0,18],
+  ['iPhone 17',2025,'A19',402,874,3,2,0,26], ['iPhone Air',2025,'A19 Pro',420,912,3,1,0,26], ['iPhone 17 Pro',2025,'A19 Pro',402,874,3,3,1,26], ['iPhone 17 Pro Max',2025,'A19 Pro',440,956,3,3,1,26],
+].map(([n,y,chip,w,h,d,cam,tele,min,max]) => ({n,y,chip,w,h,d,cam,tele:!!tele,min,max:max||99}));
+
+// ponytail: Samsung code prefixes only; other Android brands show the raw model code.
+const SAMSUNG = { G991:'Galaxy S21',G996:'Galaxy S21+',G998:'Galaxy S21 Ultra',S901:'Galaxy S22',S906:'Galaxy S22+',S908:'Galaxy S22 Ultra',
+  S911:'Galaxy S23',S916:'Galaxy S23+',S918:'Galaxy S23 Ultra',S711:'Galaxy S23 FE',S921:'Galaxy S24',S926:'Galaxy S24+',S928:'Galaxy S24 Ultra',S721:'Galaxy S24 FE',
+  S931:'Galaxy S25',S936:'Galaxy S25+',S938:'Galaxy S25 Ultra',S937:'Galaxy S25 Edge',F946:'Galaxy Z Fold5',F731:'Galaxy Z Flip5',F956:'Galaxy Z Fold6',F741:'Galaxy Z Flip6',
+  F966:'Galaxy Z Fold7',F766:'Galaxy Z Flip7',A546:'Galaxy A54',A556:'Galaxy A55',A566:'Galaxy A56',A356:'Galaxy A35',A366:'Galaxy A36',A256:'Galaxy A25',A155:'Galaxy A15',A156:'Galaxy A15 5G' };
+
+const $ = id => document.getElementById(id);
+const sig = {};
+let candidates = [], confirmed = null;
+
+async function collect() {
+  const ua = navigator.userAgent;
+  sig.ua = ua;
+  sig.isIPhone = /iPhone/.test(ua);
+  sig.isAndroid = /Android/.test(ua);
+  const sw = screen.width, sh = screen.height;
+  sig.screen = [Math.min(sw, sh), Math.max(sw, sh)];
+  sig.dpr = devicePixelRatio;
+  sig.cores = navigator.hardwareConcurrency;
+  sig.memoryGB = navigator.deviceMemory;
+  sig.touchPoints = navigator.maxTouchPoints;
+  sig.p3 = matchMedia('(color-gamut: p3)').matches;
+  sig.hdr = matchMedia('(dynamic-range: high)').matches;
+  sig.lang = navigator.language;
+
+  // iOS version: Safari's "Version/26.1" is exact; the "OS 18_6" token is frozen in newer iOS, so only a lower bound.
+  const v = ua.match(/Version\/(\d+)/), os = ua.match(/OS (\d+)_/);
+  if (sig.isIPhone) { sig.ios = +(v ? v[1] : os && os[1]) || null; sig.iosExact = !!v; }
+
+  if (navigator.userAgentData?.getHighEntropyValues) {
+    try {
+      const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']);
+      sig.model = h.model || null;
+      sig.platformVersion = h.platformVersion;
+      sig.browser = h.fullVersionList?.map(b => b.brand + ' ' + b.version.split('.')[0]).join(', ');
+    } catch {}
+  }
+
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    sig.gpu = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+  } catch {}
+  try {
+    const a = await navigator.gpu?.requestAdapter();
+    if (a) { const i = a.info || {}; sig.webgpu = [i.vendor, i.architecture, i.description].filter(Boolean).join(' / ') || 'ja'; }
+  } catch {}
+  try { const e = await navigator.storage.estimate(); sig.storageQuotaGB = +(e.quota / 1e9).toFixed(1); } catch {}
+  try { const b = await navigator.getBattery(); sig.battery = Math.round(b.level * 100) + '%' + (b.charging ? ' (lädt)' : ''); } catch {}
+  if (navigator.connection) sig.network = navigator.connection.effectiveType;
+
+  $('busyText').textContent = 'Messe die Bildwiederholrate …';
+  sig.refreshHz = await measureHz();
+  $('busyText').textContent = 'Kurzer Leistungstest …';
+  await new Promise(r => setTimeout(r, 50));
+  sig.benchScore = bench();
+}
+
+function measureHz() {
+  return new Promise(res => {
+    const t = [];
+    const f = now => { t.push(now); t.length < 61 ? requestAnimationFrame(f) : done(); };
+    const done = () => {
+      const d = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b);
+      res(Math.round(1000 / d[d.length >> 1]));
+    };
+    requestAnimationFrame(f);
+  });
+}
+
+// ponytail: raw JS score, uncalibrated. Run it on the display phones and known devices to turn it into a chip signal.
+function bench() {
+  let best = 0;
+  for (let r = 0; r < 3; r++) {
+    let x = 1, n = 0; const end = performance.now() + 400;
+    while (performance.now() < end) { for (let i = 0; i < 1e4; i++) x = (x * 1103515245 + 12345) | 0; n++; }
+    best = Math.max(best, n);
+    if (x === 42) console.log(x); // keep the loop from being optimised away
+  }
+  return best;
+}
+
+function matchIPhone() {
+  const [w, h] = sig.screen;
+  let scored = IPHONES.filter(m => {
+    if (sig.ios && sig.iosExact && sig.ios < m.min) return false;
+    if (sig.ios && sig.ios > m.max) return false;
+    return true;
+  }).map(m => {
+    let s = (m.w === w && m.h === h && m.d === sig.dpr) ? 10 : 0;
+    if (sig.cams) s += m.cam === sig.cams ? 5 : -10;
+    if (sig.cams === 2 && sig.tele != null) s += m.tele === sig.tele ? 2 : -5;
+    return { m, s };
+  });
+  const top = Math.max(...scored.map(x => x.s));
+  return top > 0 ? scored.filter(x => x.s === top).map(x => x.m).sort((a, b) => b.y - a.y) : [];
+}
+
+function androidName() {
+  if (!sig.model) return null;
+  const s = sig.model.match(/SM-([A-Z]\d{3})/);
+  return s && SAMSUNG[s[1]] ? `${SAMSUNG[s[1]]} (${sig.model})` : sig.model;
+}
+
+function render() {
+  const v = $('verdict'), pw = $('pickWrap');
+  pw.innerHTML = '';
+  if (sig.isIPhone) {
+    candidates = matchIPhone();
+    $('camWrap').classList.toggle('hidden', !!sig.cams || candidates.length === 1);
+    if (confirmed) {
+      v.innerHTML = `<span class="tag ok">bestätigt</span><div class="hero">${confirmed.n}</div><p>${confirmed.y} · Chip ${confirmed.chip}</p>`;
+    } else if (candidates.length === 1) {
+      const m = candidates[0];
+      v.innerHTML = `<span class="tag ok">eindeutig</span><div class="hero">${m.n}</div><p>${m.y} · Chip ${m.chip}</p>`;
+    } else if (candidates.length) {
+      v.innerHTML = `<span class="tag warn">${candidates.length} Kandidaten</span><div class="hero">Ist es eins davon?</div>`;
+    } else {
+      v.innerHTML = `<span class="tag warn">kein Treffer</span><div class="hero">Modell unklar</div><p class="small">Der Bildschirm passt zu keinem bekannten iPhone. Ist der Anzeigezoom aktiv (Einstellungen › Anzeige)?</p>`;
+    }
+    candidates.forEach(m => {
+      const b = document.createElement('button');
+      b.className = 'pick' + (confirmed === m ? ' sel' : '');
+      b.innerHTML = `<span>${m.n}</span><span class="small">${confirmed === m ? '✓' : 'Das ist meins'}</span>`;
+      b.onclick = () => { confirmed = m; render(); };
+      pw.appendChild(b);
+    });
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="">Keins davon – Modell wählen …</option>' + IPHONES.slice().reverse().map(m => `<option>${m.n}</option>`).join('');
+    sel.onchange = () => { confirmed = IPHONES.find(m => m.n === sel.value) || null; render(); };
+    pw.appendChild(sel);
+  } else {
+    const name = androidName();
+    $('camWrap').classList.add('hidden');
+    v.innerHTML = name
+      ? `<span class="tag ok">vom Browser gemeldet</span><div class="hero">${name}</div><p class="small"><a style="color:var(--acc)" href="https://www.google.com/search?q=${encodeURIComponent(sig.model + ' specs')}" target="_blank" rel="noopener">Specs nachschlagen</a></p>`
+      : `<span class="tag warn">kein Modell</span><div class="hero">Modell nicht lesbar</div><p class="small">Dein Browser gibt das Modell nicht heraus (z. B. Firefox oder Desktop). In Chrome oder Samsung Internet klappt es.</p>`;
+  }
+
+  const rows = {
+    'Bildschirm (pt)': sig.screen.join(' × '), 'Pixel-Ratio': sig.dpr, 'Refresh (Hz)': sig.refreshHz,
+    'iOS-Version': sig.isIPhone ? (sig.ios ? sig.ios + (sig.iosExact ? '' : ' (mind.)') : '–') : null,
+    'Modell (Client Hints)': sig.model, 'Android-Version': sig.platformVersion, 'Browser': sig.browser,
+    'GPU (WebGL)': sig.gpu, 'WebGPU': sig.webgpu, 'CPU-Kerne': sig.cores, 'RAM (GB, grob)': sig.memoryGB,
+    'Speicher-Quota (GB)': sig.storageQuotaGB, 'Akku': sig.battery, 'Netz': sig.network,
+    'P3-Farbraum': sig.p3 ? 'ja' : 'nein', 'HDR': sig.hdr ? 'ja' : 'nein', 'Touch-Punkte': sig.touchPoints,
+    'Rückkameras': sig.cams, 'Telekamera': sig.tele == null ? null : (sig.tele ? 'ja' : 'nein'),
+    'Kamera-Labels': sig.camLabels, 'Benchmark (Score)': sig.benchScore, 'User-Agent': sig.ua,
+  };
+  $('signals').innerHTML = Object.entries(rows).filter(([, x]) => x != null && x !== '')
+    .map(([k, x]) => `<dt>${k}</dt><dd>${String(x).replace(/</g, '&lt;')}</dd>`).join('');
+}
+
+$('go').onclick = async () => {
+  $('start').classList.add('hidden'); $('busy').classList.remove('hidden');
+  await collect();
+  $('busy').classList.add('hidden'); $('result').classList.remove('hidden');
+  render();
+};
+
+$('cam').onclick = async () => {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    s.getTracks().forEach(t => t.stop());
+    // iOS lists virtual cameras too: single → 2 inputs, dual → 4, triple → 7.
+    const n = devs.length;
+    sig.cams = n <= 2 ? 1 : n <= 5 ? 2 : 3;
+    sig.tele = devs.some(d => /tele/i.test(d.label));
+    sig.camLabels = devs.map(d => d.label).join(' | ');
+    render();
+  } catch (e) { $('cam').textContent = 'Kamera nicht freigegeben'; $('cam').disabled = true; }
+};
+
+$('share').onclick = async () => {
+  const text = JSON.stringify({ erkannt: sig.isIPhone ? candidates.map(m => m.n) : androidName(), bestaetigt: confirmed?.n || null, signale: sig }, null, 2);
+  try { if (navigator.share) return await navigator.share({ title: 'Handy-Check', text }); } catch { return; }
+  await navigator.clipboard.writeText(text);
+  $('share').textContent = 'Kopiert ✓';
+};
+</script>
+</body>
+</html>
