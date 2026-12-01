@@ -21,8 +21,12 @@ Env: `PORT`, `HTTPS=1`, `PUBLIC_URL` (Basis-URL für den QR, z. B. auf Railway).
 
 - `server/hub.mjs` – Sessions: ein TV + ein Handy, nur erlaubte Nachrichtentypen werden weitergeleitet (Handy → TV: `device`, `orient`, `btn`; TV → Handy: `state`). Ein zweites Handy übernimmt, das erste bekommt `replaced`.
 - `server/index.mjs` – liefert `public/` aus (`/` = TV, `/control?s=<id>` = Handy) und nimmt WebSockets auf `/ws?role=tv|phone` an.
-- `public/tv.html` – QR-Code, Begrüßung mit erkanntem Modell, drei 3D-Modelle (Platzhalter-Geometrie) nebeneinander, die der Handydrehung folgen.
-- `public/control.html` – Gerätecheck (Modellerkennung), schickt das Ergebnis an den TV, danach Gyro-Modus (~60 Hz) mit „Neu ausrichten“.
+- `public/tv.html` – drei Modi:
+  - **Idle:** QR-Code, die Galaxy-S26-Modelle drehen sich langsam.
+  - **Spiegel:** Nach dem Check erscheint frontal ein virtuelles Handy mit dem Seitenverhältnis des Besucher-Handys. Auf seinem Display läuft `control.html?mirror` (CSS3D-iframe) und spiegelt Ansicht, Scrollen, Pinch-Zoom und Taps.
+  - **Vergleich:** Links das Besucher-Handy, daneben S26 und S26 Ultra mit Datenblättern auf dem Display; alle drehen sich mit dem Gyro. Werte, in denen ein S26 besser ist, sind markiert.
+- `public/control.html` – Gerätecheck (Modellerkennung), schickt Ergebnis und UI-Zustand (`ui`) an den TV, danach Gyro-Modus (~60 Hz) mit „Neu ausrichten“. Mit `?mirror` nur Wiedergabe für den TV.
+- Demo-Daten der S26-Serie stehen in `DEMO` in `tv.html` (vor Livegang mit dem offiziellen Datenblatt abgleichen). Größenverhältnis der Handys über die Bildschirmdiagonale, beim Besucher-Handy geschätzt.
 
 ## Noch offen
 

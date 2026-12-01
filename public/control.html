@@ -28,6 +28,11 @@
   dd { margin:0; word-break:break-word; font-family:ui-monospace, Menlo, monospace; font-size:13px; }
   .hidden { display:none; }
   .small { font-size:13px; }
+  html.mirror { scrollbar-width:none; pointer-events:none; }
+  html.mirror::-webkit-scrollbar { display:none; }
+  .tap { position:absolute; width:44px; height:44px; margin:-22px 0 0 -22px; border-radius:50%; background:rgba(255,255,255,.45);
+    pointer-events:none; animation:tap .55s ease-out forwards; }
+  @keyframes tap { from { transform:scale(.3); opacity:1; } to { transform:scale(1.5); opacity:0; } }
 </style>
 </head>
 <body>
@@ -249,9 +254,30 @@ const status = t => { $('link').textContent = t; $('link').classList.toggle('hid
 const send = (m) => ws?.readyState === WebSocket.OPEN && (ws.send(JSON.stringify(m)), true);
 function push() {
   if (!sig.screen) return;
+  const m = confirmed || (candidates.length === 1 ? candidates[0] : null);
   send({ t: 'device', name: sig.isIPhone ? null : androidName(), confirmed: confirmed?.n || null,
-    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], sig });
+    candidates: sig.isIPhone ? candidates.map(m => m.n) : [], model: m && { n: m.n, y: m.y, chip: m.chip }, sig });
+  ui();
 }
+
+// ---- UI mirror: the TV shows this page on a virtual phone; we stream view, scroll, pinch zoom and taps
+const VIEWS = ['start', 'busy', 'result', 'gyroView'];
+let uiTimer = 0;
+function ui(extra) {
+  if (!session) return;
+  if (extra) return send({ t: 'ui', ...extra });
+  if (uiTimer) return;
+  uiTimer = setTimeout(() => { // ~60 Hz max; setTimeout keeps running where rAF would pause
+    uiTimer = 0;
+    const vv = window.visualViewport;
+    send({ t: 'ui', view: VIEWS.find(id => !$(id).classList.contains('hidden')), scroll: Math.round(scrollY),
+      vv: vv ? { s: +vv.scale.toFixed(3), x: Math.round(vv.offsetLeft), y: Math.round(vv.offsetTop) } : null });
+  }, 16);
+}
+addEventListener('scroll', () => ui(), { passive: true });
+window.visualViewport?.addEventListener('scroll', () => ui());
+window.visualViewport?.addEventListener('resize', () => ui());
+addEventListener('pointerdown', (e) => ui({ tap: { x: Math.round(e.pageX), y: Math.round(e.pageY) } }), true);
 function connect() {
   if (dead || document.hidden || ws?.readyState <= WebSocket.OPEN) return;
   status('Verbinde mit dem Display …');
@@ -298,12 +324,14 @@ $('gyro').onclick = async () => {
   send({ t: 'btn', name: 'gyro' });
   wakeLock();
   $('result').classList.add('hidden'); $('gyroView').classList.remove('hidden');
+  ui();
 };
 $('recenter').onclick = () => send({ t: 'btn', name: 'recenter' });
-$('back').onclick = () => { gyroOn = false; $('gyroView').classList.add('hidden'); $('result').classList.remove('hidden'); };
+$('back').onclick = () => { gyroOn = false; send({ t: 'btn', name: 'back' }); $('gyroView').classList.add('hidden'); $('result').classList.remove('hidden'); ui(); };
 
 $('go').onclick = async () => {
   $('start').classList.add('hidden'); $('busy').classList.remove('hidden');
+  ui();
   await collect();
   $('busy').classList.add('hidden'); $('result').classList.remove('hidden');
   render();
@@ -329,6 +357,38 @@ $('share').onclick = async () => {
   await navigator.clipboard.writeText(text);
   $('share').textContent = 'Kopiert ✓';
 };
+
+// ---- Mirror mode (/control?mirror): the TV puts this page on its virtual phone and feeds it the visitor's
+// device + UI messages via postMessage. It never measures or connects itself, it only replays.
+if (new URLSearchParams(location.search).has('mirror')) {
+  document.documentElement.classList.add('mirror');
+  $('gyro').classList.remove('hidden');
+  status('✓ Mit dem Display verbunden');
+  addEventListener('message', (e) => {
+    const m = e.data;
+    if (e.origin !== location.origin || !m || typeof m !== 'object') return;
+    if (m.t === 'device' && m.sig) {
+      Object.assign(sig, m.sig);
+      confirmed = IPHONES.find(x => x.n === m.confirmed) || null;
+      render();
+    }
+    if (m.t !== 'ui') return;
+    if (m.view) for (const id of VIEWS) $(id).classList.toggle('hidden', id !== m.view);
+    if (m.scroll != null) scrollTo(0, m.scroll);
+    if (m.vv) { // pinch zoom: show exactly the visual viewport the visitor sees
+      const s = m.vv.s, b = document.body.style;
+      b.transformOrigin = `0 ${scrollY}px`;
+      b.transform = s > 1.01 ? `translate(${-s * m.vv.x}px, ${-s * m.vv.y}px) scale(${s})` : '';
+    }
+    if (m.tap) {
+      const d = document.createElement('div');
+      d.className = 'tap';
+      d.style.left = m.tap.x + 'px'; d.style.top = m.tap.y + 'px';
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 600);
+    }
+  });
+}
 </script>
 </body>
 </html>
