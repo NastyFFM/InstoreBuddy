@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "ib-http", "runtimeExecutable": "node", "runtimeArgs": ["server/index.mjs"], "env": { "PORT": "8455" }, "port": 8455 },
+    { "name": "ib-https", "runtimeExecutable": "node", "runtimeArgs": ["server/index.mjs"], "env": { "PORT": "8454", "HTTPS": "1" }, "port": 8454, "url": "https://localhost:8454" }
+  ]
+}

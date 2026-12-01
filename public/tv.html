@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InstoreBuddy – TV</title>
+<style>
+  :root { --bg:#0b0c0f; --card:rgba(26,28,34,.82); --line:#2a2d36; --fg:#f2f3f5; --mute:#9aa0ab; --ok:#3ecf8e; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font:20px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #labels { position:fixed; left:0; right:0; bottom:6vh; display:flex; justify-content:space-around; pointer-events:none; }
+  #labels div { width:33%; text-align:center; font-weight:600; letter-spacing:.02em; color:var(--mute); }
+  #panel { position:fixed; top:4vh; left:3vw; max-width:min(440px, 40vw); background:var(--card); backdrop-filter:blur(12px);
+    border:1px solid var(--line); border-radius:24px; padding:28px; }
+  h1 { font-size:clamp(26px, 2.6vw, 40px); letter-spacing:-.02em; line-height:1.15; margin-bottom:10px; }
+  p { color:var(--mute); }
+  #qr { background:#fff; border-radius:16px; padding:14px; margin-top:18px; width:fit-content; }
+  #qr svg { display:block; width:min(260px, 22vw); height:auto; }
+  .tag { display:inline-block; font-size:14px; padding:3px 10px; border-radius:99px; background:rgba(62,207,142,.15); color:var(--ok); margin-bottom:10px; }
+  dl { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; margin-top:16px; font-size:16px; }
+  dt { color:var(--mute); }
+  #status { position:fixed; right:2vw; bottom:2vh; font-size:13px; color:var(--mute); }
+</style>
+<script type="importmap">{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div id="labels"></div>
+<section id="panel"></section>
+<div id="status"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '–').replace(/[<&]/g, (c) => ({ '<': '&lt;', '&': '&amp;' }[c]));
+
+// ---- 3D: three phones side by side, one per colour (ponytail: placeholder geometry, swap for the real .glb models)
+const COLORS = [['Titan Schwarz', 0x2b2d31, '#3a4a6b'], ['Mint', 0x9fd8c3, '#2f8f6f'], ['Lavendel', 0xb9a7e6, '#6b4fc4']];
+const renderer = new THREE.WebGLRenderer({ canvas: $('scene'), antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+camera.position.set(0, 0, 7.5);
+const key = new THREE.DirectionalLight(0xffffff, 1.2);
+key.position.set(3, 4, 5);
+scene.add(key, new THREE.AmbientLight(0xffffff, 0.15));
+
+function wallpaper(accent) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 560;
+  const g = c.getContext('2d'), grad = g.createLinearGradient(0, 0, 256, 560);
+  grad.addColorStop(0, accent); grad.addColorStop(1, '#05070a');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 560);
+  return new THREE.CanvasTexture(c);
+}
+function makePhone(color, accent) {
+  const p = new THREE.Group();
+  const metal = new THREE.MeshPhysicalMaterial({ color, metalness: 0.55, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.15 });
+  p.add(new THREE.Mesh(new RoundedBoxGeometry(0.76, 1.6, 0.085, 6, 0.1), metal));
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.54), new THREE.MeshStandardMaterial({ map: wallpaper(accent), roughness: 0.1, emissive: 0xffffff, emissiveMap: wallpaper(accent), emissiveIntensity: 0.35 }));
+  screen.position.z = 0.0435;
+  p.add(screen);
+  const bump = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.34, 0.03, 4, 0.06), metal);
+  bump.position.set(-0.17, 0.53, -0.055);
+  p.add(bump);
+  const lensMat = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.3, roughness: 0.05, clearcoat: 1 });
+  for (const [x, y] of [[-0.25, 0.61], [-0.25, 0.45], [-0.09, 0.53]]) {
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 32), lensMat);
+    lens.rotation.x = Math.PI / 2;
+    lens.position.set(x, y, -0.075);
+    p.add(lens);
+  }
+  return p;
+}
+const phones = COLORS.map(([, c, a], i) => { const p = makePhone(c, a); p.position.x = (i - 1) * 1.55; scene.add(p); return p; });
+$('labels').innerHTML = COLORS.map(([n]) => `<div>${n}</div>`).join('');
+
+// Device orientation → quaternion (same maths as three's old DeviceOrientationControls).
+// Phone upright facing the user = model upright facing the viewer; yaw0 makes "where I started" the front.
+const D = Math.PI / 180, zee = new THREE.Vector3(0, 0, 1), q1 = new THREE.Quaternion(-Math.sqrt(0.5), 0, 0, Math.sqrt(0.5));
+const target = new THREE.Quaternion(), tmp = new THREE.Quaternion(), euler = new THREE.Euler();
+let orient = null, orientAt = 0, yaw0 = null;
+function onOrient(m) {
+  if (![m.a, m.b, m.g].every(Number.isFinite)) return;
+  if (yaw0 === null) yaw0 = m.a;
+  orient = m; orientAt = performance.now();
+  euler.set(m.b * D, (m.a - yaw0) * D, -m.g * D, 'YXZ');
+  target.setFromEuler(euler).multiply(q1).multiply(tmp.setFromAxisAngle(zee, -(m.o || 0) * D));
+}
+
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.position.z = Math.max(7.5, 7.5 * 1.6 / camera.aspect); // keep all three in view on narrow screens
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+const idleQ = new THREE.Quaternion();
+renderer.setAnimationLoop((t) => {
+  const live = performance.now() - orientAt < 1000;
+  if (!live) idleQ.setFromEuler(euler.set(0.15 * Math.sin(t / 1700), t / 2400, 0)); // slow showroom spin
+  phones.forEach((p, i) => {
+    if (live) p.quaternion.slerp(target, 0.25); // smooths 60 Hz sensor jitter
+    else p.quaternion.slerp(tmp.copy(idleQ).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, i * 0.6, 0))), 0.03);
+  });
+  renderer.render(scene, camera);
+});
+
+// ---- connection: same pattern as MarshallMission (session kept in localStorage, 1 s reconnect)
+const KEY = 'ib.tv.session';
+let ws, sessionId = '', base = location.origin, phone = false, device = null, replaced = false, goneTimer = 0;
+try { sessionId = localStorage.getItem(KEY) || ''; } catch {}
+
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=tv&s=${encodeURIComponent(sessionId)}`);
+  ws.onopen = () => { $('status').textContent = ''; };
+  ws.onmessage = (e) => { try { handle(JSON.parse(e.data)); } catch {} };
+  ws.onclose = () => { $('status').textContent = 'Server getrennt, verbinde neu …'; if (!replaced) setTimeout(connect, 1000); };
+}
+
+function handle(m) {
+  if (m.t === 'base') base = m.url;
+  else if (m.t === 'session') { sessionId = m.id; try { localStorage.setItem(KEY, m.id); } catch {} }
+  else if (m.t === 'phone') {
+    clearTimeout(goneTimer);
+    if (m.connected) { phone = true; if (m.newPlayer) reset(); }
+    else goneTimer = setTimeout(() => { phone = false; reset(); render(); }, 5000); // grace for a short reconnect
+  }
+  else if (m.t === 'device') device = m;
+  else if (m.t === 'orient') return onOrient(m);
+  else if (m.t === 'btn' && m.name === 'recenter') yaw0 = orient ? orient.a : null;
+  else if (m.t === 'btn' && m.name === 'gyro') yaw0 = null;
+  else if (m.t === 'replaced') { replaced = true; $('status').textContent = 'Diese TV-Seite läuft jetzt in einem anderen Fenster.'; }
+  render();
+}
+function reset() { device = null; yaw0 = null; orientAt = 0; }
+
+function render() {
+  if (!phone) {
+    const qr = qrcode(0, 'M');
+    qr.addData(`${base}/control?s=${encodeURIComponent(sessionId)}`);
+    qr.make();
+    $('panel').innerHTML = `<h1>Vergleich dein Handy mit den neuen Modellen</h1><p>Scanne den Code mit deiner Handykamera.</p><div id="qr">${qr.createSvgTag({ cellSize: 4, margin: 2 })}</div>`;
+  } else if (!device) {
+    $('panel').innerHTML = '<span class="tag">verbunden</span><h1>Hallo!</h1><p>Wir schauen uns kurz dein Handy an …</p>';
+  } else {
+    const s = device.sig || {}, name = device.confirmed || device.name || (device.candidates?.length ? device.candidates.join(' / ') : 'dein Handy');
+    $('panel').innerHTML = `<span class="tag">erkannt</span><h1>Hallo ${esc(name)}!</h1>
+      <p>Dreh dein Handy und sieh dir die neuen Modelle von allen Seiten an.</p>
+      <dl><dt>Bildschirm</dt><dd>${esc(s.screen?.join(' × '))} @${esc(s.dpr)}x</dd><dt>Refresh</dt><dd>${esc(s.refreshHz)} Hz</dd>
+      <dt>Benchmark</dt><dd>${esc(s.benchScore)}</dd></dl>`;
+  }
+}
+
+render();
+connect();
+window.ib = { handle }; // debug: ib.handle({ t: 'orient', a: 0, b: 90, g: 0 })
+</script>
+</body>
+</html>
