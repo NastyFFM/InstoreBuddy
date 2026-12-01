@@ -51,12 +51,12 @@
   #pvPhone, #pvScreen { position:absolute; } /* nested inside the perspective wrapper, so #stage > * does not cover them */
   .pvstep { padding:14px 16px; border-radius:14px; background:rgba(12,22,52,.7); border:1px solid rgba(143,176,255,.25); color:#c8cbd9; font-size:14px; line-height:1.4; }
   .pvstep b { display:block; margin-bottom:4px; color:#8fb0ff; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
-  /* fullscreen button: top right, fades out when the mouse rests and while in fullscreen (then it no longer covers the status pill) */
+  /* fullscreen button: top right, always visible until the TV is in fullscreen */
   #fs { position:fixed; right:14px; top:14px; z-index:20; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 11px; border:1px solid #2a2d36;
     border-radius:20px; background:rgba(26,28,34,.85); color:#dddfed; font:600 13px Inter, system-ui, sans-serif; cursor:pointer; transition:opacity .4s; }
   #fs:hover { background:#20232e; color:#fff; }
-  body.idle #fs, body.fullscreen #fs { opacity:0; pointer-events:none; }
-  body.idle { cursor:none; }
+  body.fullscreen #fs { opacity:0; pointer-events:none; }
+  body.fullscreen.idle { cursor:none; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>

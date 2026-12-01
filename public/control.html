@@ -100,7 +100,6 @@
   .spin { width:38px; height:38px; margin:40px auto 0; border:3px solid var(--line); border-top-color:var(--blue); border-radius:50%; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
   /* DEBUG (developer only, remove later) */
-  #dbgline { position:fixed; left:50%; top:26px; transform:translateX(-50%); z-index:20; padding:3px 8px; border-radius:6px; background:rgba(0,0,0,.75); color:#f5a524; font:600 10px ui-monospace, Menlo, monospace; white-space:nowrap; pointer-events:none; }
   #debug { position:fixed; left:50%; top:4px; transform:translateX(-50%); z-index:20; padding:4px 8px; border-radius:6px; background:#f5a524; color:#000; font:600 10px Inter, sans-serif; opacity:.85; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -108,7 +107,6 @@
 <body>
 <div id="app"></div>
 <button id="debug" hidden>DEBUG</button>
-<div id="dbgline" hidden></div>
 
 <script type="module">
 import { sig, collect, matchIPhone, androidName } from './detect.js';
@@ -208,17 +206,9 @@ addEventListener('deviceorientation', (e) => {
 // Motion permission: request it whenever the browser offers requestPermission (iPhone Safari and newer Chrome need
 // it before they deliver sensor data). Must run inside a tap.
 async function askMotion() {
-  if (typeof window.DeviceOrientationEvent?.requestPermission !== 'function') return (dbg.perm = 'n/a');
-  try { return (dbg.perm = await DeviceOrientationEvent.requestPermission()); } catch (e) { return (dbg.perm = 'error: ' + e.name); }
+  if (typeof window.DeviceOrientationEvent?.requestPermission !== 'function') return 'granted';
+  try { return await DeviceOrientationEvent.requestPermission(); } catch { return 'denied'; }
 }
-// DEBUG (developer only, remove later): live sensor diagnostics under the DEBUG button
-const dbg = { ev: 0, perm: '–', g: null };
-addEventListener('deviceorientation', (e) => { if (e.gamma != null) { dbg.ev++; dbg.g = e.gamma; } });
-setInterval(() => {
-  const el = document.getElementById('dbgline');
-  el.hidden = !session || dead;
-  el.textContent = `sensor ${dbg.ev} ev · γ ${dbg.g == null ? '–' : dbg.g.toFixed(0)} · perm ${dbg.perm} · ${isSecureContext ? 'secure' : 'NOT secure'} · ${st.motion || 'no motion'}${gyroOn ? ' on' : ''}`;
-}, 500);
 // one way to switch the motion stream on, used by every feature (pointer, Horizontal Lock, Privacy Display)
 async function startMotion() {
   const answer = await askMotion();
