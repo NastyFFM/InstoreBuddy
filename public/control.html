@@ -99,14 +99,11 @@
   .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:#101116; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; }
   .spin { width:38px; height:38px; margin:40px auto 0; border:3px solid var(--line); border-top-color:var(--blue); border-radius:50%; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
-  /* DEBUG (developer only, remove later) */
-  #debug { position:fixed; left:50%; top:4px; transform:translateX(-50%); z-index:20; padding:4px 8px; border-radius:6px; background:#f5a524; color:#000; font:600 10px Inter, sans-serif; opacity:.85; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
 <body>
 <div id="app"></div>
-<button id="debug" hidden>DEBUG</button>
 
 <script type="module">
 import { sig, collect, matchIPhone, androidName } from './detect.js';
@@ -468,7 +465,7 @@ function wireCam() {
   };
 }
 
-// Space Zoom: pinch (2 fingers) zooms, the line splits S26 Ultra (left) / your phone (right); presets jump.
+// Space Zoom: pinch (2 fingers) zooms, the line splits your phone (left) / S26 Ultra (right); presets jump.
 // The phone eases towards the target zoom and streams {z, split} to the TV, which shows the same camera UI.
 const zm = { z: 1, t: 1, split: 0.5, pts: new Map(), pinch: null, line: false, sent: '', sentAt: 0 };
 const inZm = () => st.step === '06' && st.feature === 'zoom';
@@ -530,7 +527,6 @@ function render() {
   document.body.classList.toggle('dark', st.step === '11');
   document.body.classList.toggle('camera', inCam() || inPv() || inZm());
   $('#app').innerHTML = SCREENS[st.step]();
-  $('#debug').hidden = !session || dead;
   if (st.step === '03') {
     const q = $('#q');
     q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
@@ -590,7 +586,7 @@ const ACT = {
   save: () => { try { localStorage.setItem('ib.offer', JSON.stringify({ ...st.offer, saved: Date.now() })); toast('Saved on this phone.'); } catch { toast('Saving is blocked in this browser – take a screenshot instead.'); } },
   finish: () => {
     if (st.offer && !saved()) ACT.save();
-    dead = true; gyroOn = false; // before go(): screen 14 renders as disconnected (no debug button); the flow message still goes out
+    dead = true; gyroOn = false; // before go(): screen 14 renders as disconnected; the flow message still goes out
     go('14');
     setTimeout(() => ws?.close(), 300); // let the TV get step 14 first, then it resets to idle with a fresh QR
   },
@@ -604,11 +600,15 @@ document.addEventListener('click', (e) => {
   if (performance.now() - stepAt < 600) return; // tap guard, see go()
   ACT[el.dataset.act](el);
 });
+// Fullscreen: browsers only allow it inside a tap, so every tap (first one: confirming the phone) brings the phone back
+// to fullscreen if the visitor left it. Registered after the action handler so a motion permission prompt asked in
+// the same tap gets the user activation first. iPhone Safari has no element fullscreen → silently stays as it is.
+document.addEventListener('click', () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+});
 
-// DEBUG (developer only, remove later): switch phone + TV to the old demo (device check, mirror, 3D compare)
-$('#debug').onclick = () => { send({ t: 'btn', name: 'debug' }); setTimeout(() => { location.href = '/legacy-control?auto&s=' + encodeURIComponent(session); }, 150); };
-
-if (session) { connect(); render(); detect(); preloadScene(() => { if (inCam()) render(); }); } // clip buffers during detection else { st.step = 'nosession'; render(); }
+if (session) { connect(); render(); detect(); preloadScene(() => { if (inCam()) render(); }); } // preload: clip buffers during detection
+else { st.step = 'nosession'; render(); }
 </script>
 </body>
 </html>

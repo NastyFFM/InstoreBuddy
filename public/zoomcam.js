@@ -1,5 +1,5 @@
-// Space Zoom demo: Samsung-style camera UI (photo mode) with a split viewfinder. Left of the line: Galaxy S26 Ultra,
-// right of it: the visitor's own phone (zoom spec from flow-data.js). Same markup + state on the phone and inside the
+// Space Zoom demo: Samsung-style camera UI (photo mode) with a split viewfinder. Left of the line: the visitor's own phone,
+// right of it: Galaxy S26 Ultra (zoom spec from flow-data.js). Same markup + state on the phone and inside the
 // virtual phone on the TV (mirror). The scene is an outpainting cascade (public/assets/zoom, built by
 // tools/zoom-prep.py): zoom-7 = wide shot (1×), each lower number = the centre at 2× → zoom-0 = moon at 128×.
 // The visitor's half stops at its own max zoom and blurs past its optical range.
@@ -34,7 +34,7 @@ export const fmtZ = (z) => (z < 9.95 ? (Math.round(z * 10) / 10).toString() : Ma
 // beyond the 100× limit). The image fills the screen (start crop lines up with the TV background, see ZBASE) and is
 // zoomed continuously until the next doubling; the switch is a short crossfade (XFADE ms) to the new image.
 const stackHTML = (cls) => `<div class="zm-l ${cls}">${Array.from({ length: ZN }, (_, i) => `<img class="zs" data-l="${i}" src="${ZIMG(i)}" alt="" draggable="false">`).join('')}</div>`;
-const XFADE = 300;
+const XFADE = 300, PAD = 24; // PAD: image layers overhang the screen by this (> 3 × max blur of 7px)
 export const zoomLevel = (z) => ZN - 1 - Math.max(0, Math.min(ZN - 1, Math.floor(Math.log2(z) + 1e-9)));
 console.assert(zoomLevel(1) === 7 && zoomLevel(1.99) === 7 && zoomLevel(2) === 6 && zoomLevel(23) === 3 && zoomLevel(32) === 2 && zoomLevel(100) === 1, 'zoomLevel self-check');
 function stackApply(el, z) { // z: displayed zoom
@@ -53,13 +53,13 @@ function stackApply(el, z) { // z: displayed zoom
 
 export const ZOOM_CSS = `
 .zm .cam-vf { background:#000; }
-.zm-l { position:absolute; inset:0; }
+.zm-l { position:absolute; inset:-${PAD}px; } /* bigger than the screen: the blur fades the layer's own edges, keep them off-screen */
 .zm-l { overflow:hidden; isolation:isolate; } /* own stacking context: the image z-index must not lift it above the camera UI */
-.zs { position:absolute; left:${CAM_W / 2 - ZW / 2}px; top:${CAM_H / 2 - ZH / 2}px; width:${ZW}px; height:${ZH}px; max-width:none; transform-origin:50% 50%; display:none; pointer-events:none; }
+.zs { position:absolute; left:${CAM_W / 2 - ZW / 2}px; top:${CAM_H / 2 - ZH / 2}px; width:${ZW}px; height:${ZH}px; max-width:none; transform-origin:50% 50%; display:none; pointer-events:none; margin:${PAD}px 0 0 ${PAD}px; }
 .zm-tag { position:absolute; top:58px; padding:6px 10px; border-radius:12px; background:rgba(0,0,0,.55); font-size:10px; font-weight:700; letter-spacing:.06em; line-height:1.25; max-width:150px; }
 .zm-tag b { display:block; font-size:18px; letter-spacing:0; }
 .zm-tag em { font-style:normal; color:#ffc93c; }
-.zm-ta { left:12px; } .zm-tb { right:12px; text-align:right; }
+.zm-tb { left:12px; } .zm-ta { right:12px; text-align:right; } /* a = S26 Ultra (right), b = visitor's phone (left) */
 .zm-line { position:absolute; top:0; bottom:0; width:0; border-left:2px solid #fff; box-shadow:0 0 8px rgba(0,0,0,.6); pointer-events:none; }
 .zm-knob { position:absolute; left:-21px; top:240px; width:40px; height:40px; border-radius:50%; background:#fff; color:#111; display:grid; place-items:center; font-size:16px; font-weight:800; box-shadow:0 2px 10px rgba(0,0,0,.5); }
 .zm-val { position:absolute; left:50%; top:448px; transform:translateX(-50%); padding:5px 12px; border-radius:14px; background:rgba(0,0,0,.6); font-size:14px; font-weight:700; color:#ffc93c; }
@@ -110,7 +110,7 @@ export function zoomApply(root, z, split, spec) {
   q('.zm-a').style.filter = a.blur ? `blur(${a.blur.toFixed(2)}px)` : '';
   q('.zm-b').style.filter = b.blur ? `blur(${b.blur.toFixed(2)}px) contrast(${1 - b.blur * 0.04}) saturate(${1 - b.blur * 0.06})` : '';
   const px = split * CAM_W;
-  q('.zm-b').style.clipPath = `inset(0 0 0 ${px}px)`;
+  q('.zm-b').style.clipPath = `inset(0 ${CAM_W - px + PAD}px 0 0)`; // visitor's phone left of the line
   q('.zm-line').style.left = px + 'px';
   q('.zm-za').textContent = fmtZ(a.z) + '×';
   q('.zm-zb').textContent = fmtZ(b.z) + '×';

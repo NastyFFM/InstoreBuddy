@@ -90,7 +90,8 @@ FEATURES.zoom = { label: 'Space Zoom', sub: 'Get closer than ever', title: 'Spac
   left: (c) => `${zoomSpec(c).max}×`, leftLabel: 'Max zoom', right: () => '100×', q: 'How far can the Galaxy S26 Ultra zoom?',
   a: ['Up to 100× Space Zoom.', 'Optical telephoto lenses and AI processing keep details sharp at long range. Results depend on light and distance.'],
   phoneA: 'The Galaxy S26 Ultra zooms up to 100×. Optical telephoto lenses and AI processing keep details sharp at long range.\n\nWould you like to compare it with your phone?' };
-export const FEATURE_ORDER = ['display', 'camera', 'battery', 'ai', 'hlock', 'privacy', 'zoom'];
+// experiences your phone doesn't have first, Space Zoom (experience + comparison) as the bridge, then the comparisons
+export const FEATURE_ORDER = ['hlock', 'privacy', 'zoom', 'camera', 'display', 'battery', 'ai'];
 
 // Zoom capability per phone. opt: up to this zoom the picture stays sharp (optical / "optical quality"),
 // max: digital zoom limit, soft: how fast it blurs beyond opt (processing quality).
