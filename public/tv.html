@@ -69,7 +69,7 @@
 
 <script type="module">
 import { NEW, FEATURES, fmt, age, zoomSpec } from './flow-data.js';
-import { ZOOM_CSS, ZW, ZH, zoomHTML, zoomApply, zoomSvg, zoomBox, zoomLook, fmtZ } from './zoomcam.js';
+import { ZOOM_CSS, ZW, ZH, ZIMG, ZBASE, zoomHTML, zoomApply, zoomLook, fmtZ } from './zoomcam.js';
 import { SCENE, CAM_W, CAM_H, CAM_CSS, camHTML, camApply, camTap, sceneVideo, syncVideos, clock, preloadScene, loadingHTML } from './camui.js';
 import { PV_W, PV_H, PV_CSS, PV_STEPS, pvInitial, pvHTML, pvApply, pvTap } from './privacy.js';
 import { createPhone3D } from './phone3d.js';
@@ -250,7 +250,8 @@ requestAnimationFrame(function pvLoop() {
 
 // Space Zoom: the whole scene in the background (frame = what the S26 Ultra sees), the virtual phone with the same
 // split camera UI as the visitor's phone, and the zoom range of both phones on a log scale.
-const ZP = { l: 384, t: 30, sw: 206, sh: 412, bez: 10 }; // virtual phone screen on the stage
+// virtual phone screen: centred on the stage (= on the moon), as tall as the 1× view of the background (window effect)
+const ZP = (() => { const sh = Math.round(540 / ZBASE), sw = sh * CAM_W / CAM_H; return { l: 480 - sw / 2, t: 270 - sh / 2, sw, sh, bez: 10 }; })();
 let zmZ = 1, zmT = 1, zmSplit = 0.5;
 const zLog = (z) => Math.log(z) / Math.log(100); // 1× → 0, 100× → 1
 function zoom() {
@@ -258,8 +259,7 @@ function zoom() {
   const bar = (y, label, max, col) => `<p class="t sb" style="${at(660, y, 260)}font-size:13px;color:#d6d2ff">${esc(label)}</p>
     <div style="${at(660, y + 22, 260, 10)}border-radius:5px;background:#20232e"></div><div style="${at(660, y + 22, 260 * zLog(max), 10)}border-radius:5px;background:${col}"></div>
     <p class="t sb" style="${at(660, y + 38, 260)}font-size:22px">up to ${max}×</p>`;
-  return `<div style="${at(0, 0, 960, 540)}filter:brightness(.4) saturate(.8)">${zoomSvg('', [0, 0, ZW, ZH]).replace('<svg ', '<svg style="width:960px;height:540px;display:block" ')}</div>
-    <div id="zmFrame" style="position:absolute;border:2px solid #ffc93c;border-radius:3px;box-shadow:0 0 0 2000px rgba(0,0,0,.25)"></div>
+  return `<img src="${ZIMG(7)}" style="${at(0, 0, 960, 540)}filter:brightness(.55) saturate(.85)" alt="">
     <div style="${at(0, 0, 960, 540)}background:linear-gradient(90deg, rgba(9,10,16,.9) 0%, rgba(9,10,16,.2) 38%, rgba(9,10,16,.2) 62%, rgba(9,10,16,.9) 100%)"></div>
     ${head('Space Zoom · Live')}
     ${txt(46, 84, 320, 34, '#fff', 'Get closer.<br>See more.', 'sb')}
@@ -273,7 +273,7 @@ function zoom() {
     <p class="t sb" style="${at(ZP.l + ZP.sw - 105, ZP.t + ZP.sh + 14, 145)}font-size:12px;text-align:right">${esc(name)} ▶</p>
     ${bar(150, 'Galaxy S26 Ultra', 100, '#ffc93c')}${bar(250, name, spec.max, '#8f96b8')}
     <div id="zmMark" style="${at(660, 164, 2, 124)}background:#fff;box-shadow:0 0 6px #fff"></div>
-    <p class="foot">Pinch to zoom  •  Simulated scene  •  Illustrative zoom ranges</p>`;
+    <p class="foot" style="top:512px;font-size:13px">Pinch to zoom  •  Simulated scene  •  Illustrative zoom ranges</p>`;
 }
 function zmApply() {
   const sc = $('#zmScreen');
@@ -281,8 +281,6 @@ function zmApply() {
   zmZ = Math.abs(zmT - zmZ) < 0.002 ? zmT : zmZ * (zmT / zmZ) ** 0.3;
   const spec = zoomSpec(flow.cur || {}), a = zoomLook({ opt: 10, max: 100, soft: 0.1 }, zmZ), b = zoomLook(spec, zmZ);
   zoomApply(sc, zmZ, zmSplit, spec);
-  const [x, y, w, h] = zoomBox(a.z), k = 960 / ZW, f = $('#zmFrame');
-  Object.assign(f.style, { left: x * k + 'px', top: y * k + 'px', width: Math.max(2, w * k) + 'px', height: Math.max(4, h * k) + 'px' });
   $('#zmBig').textContent = fmtZ(zmZ) + '×';
   $('#zmNote').textContent = b.capped ? `Your phone stops at ${spec.max}×. The Galaxy S26 Ultra keeps going.`
     : b.blur > 0.5 ? 'Details on your phone start to blur.' : zmZ < 2 ? 'Zoom in to see the difference.' : 'Both still look sharp – keep zooming.';
