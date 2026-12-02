@@ -54,7 +54,7 @@ function stackApply(el, z) { // z: displayed zoom
 export const ZOOM_CSS = `
 .zm .cam-vf { background:#000; }
 .zm-l { position:absolute; inset:0; }
-.zm-l { overflow:hidden; }
+.zm-l { overflow:hidden; isolation:isolate; } /* own stacking context: the image z-index must not lift it above the camera UI */
 .zs { position:absolute; left:${CAM_W / 2 - ZW / 2}px; top:${CAM_H / 2 - ZH / 2}px; width:${ZW}px; height:${ZH}px; max-width:none; transform-origin:50% 50%; display:none; pointer-events:none; }
 .zm-tag { position:absolute; top:58px; padding:6px 10px; border-radius:12px; background:rgba(0,0,0,.55); font-size:10px; font-weight:700; letter-spacing:.06em; line-height:1.25; max-width:150px; }
 .zm-tag b { display:block; font-size:18px; letter-spacing:0; }
@@ -65,7 +65,16 @@ export const ZOOM_CSS = `
 .zm-val { position:absolute; left:50%; top:448px; transform:translateX(-50%); padding:5px 12px; border-radius:14px; background:rgba(0,0,0,.6); font-size:14px; font-weight:700; color:#ffc93c; }
 .zm-hint { position:absolute; left:0; right:0; top:126px; text-align:center; font-size:12px; font-weight:600; text-shadow:0 1px 3px rgba(0,0,0,.9); pointer-events:none; }
 .zm .cam-zoom { gap:6px; }
-.zm .cam-zoom button { width:38px; height:34px; border-radius:17px; background:rgba(0,0,0,.55); font-size:11px; font-weight:700; }
+.zm .cam-zoom button { width:38px; height:34px; padding:0; border-radius:17px; background:rgba(0,0,0,.55); font-size:11px; font-weight:700; text-align:center; white-space:nowrap; }
+.zm-cta { position:absolute; left:50%; top:338px; transform:translateX(-50%); width:240px; text-align:center; pointer-events:none; transition:opacity .4s; text-shadow:0 1px 6px rgba(0,0,0,.9); } /* fingers centred on the moon (viewfinder centre) */
+.zm-cta.off { opacity:0; }
+.zm-cta b { display:block; font-size:24px; font-weight:800; color:#fff; margin-top:6px; }
+.zm-cta span { display:block; font-size:12px; color:#ffc93c; margin-top:4px; }
+.zm-pinch { position:relative; width:110px; height:44px; margin:0 auto; }
+.zm-pinch i { position:absolute; top:8px; left:50%; width:28px; height:28px; margin-left:-14px; border-radius:50%; background:rgba(255,255,255,.9); box-shadow:0 0 0 6px rgba(255,255,255,.25); animation:zmPinch 1.6s ease-in-out infinite; }
+.zm-pinch i + i { animation-name:zmPinch2; }
+@keyframes zmPinch { 0%,15% { transform:translateX(-10px); } 60%,100% { transform:translateX(-40px); } }
+@keyframes zmPinch2 { 0%,15% { transform:translateX(10px); } 60%,100% { transform:translateX(40px); } }
 .zm .cam-zoom button.sel { color:#ffc93c; background:rgba(0,0,0,.8); }
 `;
 
@@ -81,6 +90,7 @@ export function zoomHTML(name, spec) {
       <div class="zm-tag zm-ta">GALAXY S26 ULTRA<b class="zm-za">1×</b>up to 100×</div>
       <div class="zm-tag zm-tb">YOUR ${name.toUpperCase()}<b class="zm-zb">1×</b><span class="zm-mb">up to ${spec.max}×</span></div>
       <p class="zm-hint">Pinch to zoom  ·  drag the line to compare</p>
+      <div class="zm-cta"><div class="zm-pinch"><i></i><i></i></div><b>Pinch to zoom</b><span>Get closer to the moon</span></div>
       <div class="zm-line"><div class="zm-knob">↔</div></div>
       <div class="zm-val">1×</div>
       <div class="cam-zoom">${ZPRESETS.map((p) => `<button data-zp="${p}">${p}×</button>`).join('')}</div>
@@ -106,6 +116,7 @@ export function zoomApply(root, z, split, spec) {
   q('.zm-zb').textContent = fmtZ(b.z) + '×';
   q('.zm-mb').innerHTML = b.capped ? '<em>MAX REACHED</em>' : `up to ${spec.max}×`;
   q('.zm-val').textContent = fmtZ(z) + '×';
+  q('.zm-cta').classList.toggle('off', z > 1.15); // call to action while at 1×
   const near = ZPRESETS.reduce((m, p) => (Math.abs(Math.log(p / z)) < Math.abs(Math.log(m / z)) ? p : m));
   for (const btn of root.querySelectorAll('[data-zp]')) btn.classList.toggle('sel', +btn.dataset.zp === near);
 }
