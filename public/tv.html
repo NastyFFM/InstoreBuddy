@@ -345,7 +345,7 @@ function render() {
 setInterval(() => { if (!(phone && flow)) { ownerIdx = (ownerIdx + 1) % OWNERS.length; render(); } }, 4000); // idle: "Own a Galaxy S2x?"
 
 // ---- moment 06 live control: orientation (or touch pad) moves the pointer, tilt rotates, zoom scales
-const D = 40, ptr = { x: 784, y: 323 }; // degrees of yaw/pitch that cover the whole screen width/height
+const DX = 40 / 1.5, PXD = 480 / DX, ptr = { x: 784, y: 323 }; // yaw degrees centre → side edge; PXD: px per degree, same for yaw and pitch
 const AIM = { x: 472, y: 316 }; // centre of the calibration cross (moment 05 target): motion zero point = here
 let focused = null, zero = null, last = null, recal = 0;
 function onOrient(m) {
@@ -358,8 +358,8 @@ function onOrient(m) {
     last = m;
     if (!zero) zero = m;
     const dyaw = ((m.a - zero.a + 540) % 360) - 180; // turning left raises alpha
-    ptr.x = Math.max(10, Math.min(950, AIM.x - (dyaw / D) * 480));
-    ptr.y = Math.max(10, Math.min(530, AIM.y - ((m.b - zero.b) / D) * 270));
+    ptr.x = Math.max(10, Math.min(950, AIM.x - dyaw * PXD));
+    ptr.y = Math.max(10, Math.min(530, AIM.y - (m.b - zero.b) * PXD));
   }
   applyDevice();
 }
