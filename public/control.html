@@ -418,7 +418,7 @@ const SCREENS = {
     return `${header(session && !dead ? pillPrivate() : '<span class="pill p-grey">Disconnected</span>')}<main style="padding-top:33px"><h1>Your offer.<br>Ready to take along.</h1>
     <div style="margin-top:18px"><span class="pill p-warn" style="min-width:270px">Demo only · not redeemable</span></div>
     <div class="card ticket"><p class="label">PERSONAL GALAXY OFFER</p><div class="amt">${fmt(o.price)}</div><p style="color:var(--ok);font-size:13px;margin-top:12px">incl. ${fmt(o.tradeIn)} illustrative trade-in</p>
-      <div class="qr">${qrSvg(o.code)}</div><div class="code">${esc(o.code)}</div></div>
+      <div class="qr">${qrSvg(o)}</div><div class="code">${esc(o.code)}</div></div>
     <p class="muted" style="margin:27px 4px 0;font-size:14px">Show this offer to a store employee.<br>They’ll confirm the device condition and final price.</p></main>
     ${SELF ? bottom('Save offer to my phone', 'save', 'Finish session', 'finish')
     : session && !dead ? bottom('Save offer to my phone', 'save', 'Finish & disconnect from TV', 'finish') : bottom('Done', 'toDone', '', '')}`;
@@ -587,10 +587,12 @@ function wireZoom() {
   };
 }
 
-// the redemption QR carries the code for the promoter (promoter page = phase 2)
-function qrSvg(code) {
+// the redemption QR opens the promoter view (/promoter) with the offer in the link: the promoter's phone has no
+// access to the visitor's saved offer. ponytail: demo values in the URL; a real offer service looks the code up instead.
+const promoterUrl = (o) => `${location.origin}/promoter?${new URLSearchParams({ c: o.code, p: o.price, t: o.tradeIn })}`;
+function qrSvg(o) {
   const qr = qrcode(0, 'M');
-  qr.addData(`${location.origin}/promoter?c=${encodeURIComponent(code)}`);
+  qr.addData(promoterUrl(o));
   qr.make();
   return qr.createSvgTag({ cellSize: 3, margin: 0 });
 }

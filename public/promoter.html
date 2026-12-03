@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galaxy upgrade · Promoter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Figma "Promoter · Scanned offer": opened by scanning the offer QR on the visitor's phone (paired and self-guided) */
+  :root { --bg:#f7f8fc; --ink:#101116; --mute:#626675; --blue:#284ff0; --line:#dde1e9; --ok:#166854; --bluebg:#e8edff; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { background:var(--bg); color:var(--ink); font:400 15px/1.25 Inter, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
+  #app { min-height:100dvh; display:flex; flex-direction:column; max-width:480px; margin:0 auto; }
+  header { display:flex; align-items:flex-start; min-height:80px; padding:24px 24px 0; background:#090a10; color:#fff; }
+  header b { margin:-1px 0 0 74px; font-weight:600; font-size:13px; }
+  main { flex:1; display:flex; flex-direction:column; gap:24px; padding:26px 24px; }
+  .eyebrow { font-weight:600; font-size:11px; color:var(--blue); }
+  h1 { font-weight:600; font-size:30px; line-height:1.25; margin-top:12px; }
+  .sub { color:var(--mute); margin-top:12px; }
+  .label { font-weight:600; font-size:11px; color:var(--mute); }
+  .offer { display:flex; flex-direction:column; gap:20px; padding:22px; background:#fff; border:1px solid var(--line); border-radius:22px; }
+  .amt { font-weight:600; font-size:39px; margin-top:5px; }
+  .incl { color:var(--ok); font-size:13px; margin-top:5px; }
+  .ref { padding:16px; background:var(--bluebg); border-radius:14px; }
+  .ref .code { font-weight:600; font-size:22px; margin-top:6px; letter-spacing:.01em; }
+  .ref small, .note small { display:block; color:var(--mute); font-size:13px; margin-top:6px; }
+  .note { padding:16px; background:#fff; border:1px solid var(--line); border-radius:16px; }
+  .note b { display:block; font-weight:600; font-size:17px; } .note small { font-size:15px; }
+  .bottom { position:sticky; bottom:0; background:#fff; padding:18px 24px calc(26px + env(safe-area-inset-bottom)); }
+  .cta { display:block; width:100%; height:52px; border:0; border-radius:26px; background:var(--blue); color:#fff; font:600 13px Inter, sans-serif; cursor:pointer; }
+  /* in-page scanner (BarcodeDetector: Android Chrome); elsewhere the phone's camera app scans the next QR */
+  .scan { position:fixed; inset:0; z-index:5; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; }
+  .scan video { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
+  .scan .frame { position:relative; width:240px; height:240px; border:3px solid #fff; border-radius:24px; box-shadow:0 0 0 2000px rgba(0,0,0,.45); }
+  .scan p { position:relative; margin-top:24px; font-weight:600; }
+  .scan button { position:absolute; top:calc(16px + env(safe-area-inset-top)); left:16px; height:36px; padding:0 14px; border:0; border-radius:18px; background:rgba(0,0,0,.6); color:#fff; font:600 13px Inter, sans-serif; }
+  .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); width:max-content; max-width:90vw; background:#101116; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; text-align:center; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
+const fmt = (n) => '€' + n.toLocaleString('en-GB'); // same as flow-data.js
+const q = new URLSearchParams(location.search);
+const code = (q.get('c') || '').trim(), price = Number(q.get('p')), tradeIn = Number(q.get('t'));
+const valid = /^[A-Z0-9-]{4,32}$/.test(code) && Number.isFinite(price) && price >= 0; // only what the offer QR writes
+
+document.getElementById('app').innerHTML = `<header><img src="/assets/figma/samsung-white.svg" width="86" height="14" alt="Samsung"><b>Galaxy upgrade</b></header>
+  <main>${valid ? `<div><p class="eyebrow">SCAN COMPLETE · PROMOTER VIEW</p><h1>Saved offer found</h1><p class="sub">Review the customer’s saved Galaxy offer.</p></div>
+    <div class="offer"><div><p class="label">PERSONAL GALAXY OFFER</p><div class="amt">${fmt(price)}</div>
+      ${Number.isFinite(tradeIn) && tradeIn > 0 ? `<p class="incl">incl. ${fmt(tradeIn)} illustrative trade-in</p>` : ''}</div>
+      <div class="ref"><p class="label">OFFER CODE</p><div class="code">${esc(code)}</div><small>Demo only · Not redeemable</small></div></div>
+    <div class="note"><b>Before confirming the price</b><small>Verify the trade-in device’s model, condition and eligibility.</small></div>`
+  : `<div><p class="eyebrow">PROMOTER VIEW</p><h1>No offer found</h1><p class="sub">Scan the offer QR code on the customer’s phone.</p></div>`}</main>
+  <div class="bottom"><button class="cta" id="scan">${valid ? 'Scan another offer' : 'Scan an offer'}</button></div>`;
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+
+// "Scan another offer": camera + BarcodeDetector; a scanned promoter link opens right here
+document.getElementById('scan').onclick = async () => {
+  if (!('BarcodeDetector' in window) || !navigator.mediaDevices?.getUserMedia) return toast('Use your camera app to scan the next offer QR code.');
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); }
+  catch { return toast('Camera not available – use your camera app to scan the QR code.'); }
+  const ov = document.createElement('div');
+  ov.className = 'scan';
+  ov.innerHTML = '<video playsinline muted></video><div class="frame"></div><p>Point at the offer QR code</p><button>✕  Close</button>';
+  document.body.appendChild(ov);
+  const video = ov.querySelector('video'), det = new BarcodeDetector({ formats: ['qr_code'] });
+  let on = true;
+  const stop = () => { on = false; stream.getTracks().forEach((t) => t.stop()); ov.remove(); };
+  ov.querySelector('button').onclick = stop;
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  while (on) {
+    try {
+      for (const b of await det.detect(video)) {
+        const u = new URL(b.rawValue, location.href);
+        if (u.pathname === '/promoter') { stop(); location.href = location.origin + u.pathname + u.search; return; } // same server, whatever host the QR names
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 250));
+  }
+};
+</script>
+</body>
+</html>
