@@ -13,7 +13,7 @@ const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 8443;
 const useHttps = process.env.HTTPS === '1';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
-const PAGES = { '/': 'tv.html', '/tv': 'tv.html', '/control': 'control.html', '/legacy-tv': 'legacy-tv.html', '/legacy-control': 'legacy-control.html' };
+const PAGES = { '/': 'tv.html', '/tv': 'tv.html', '/control': 'control.html', '/self': 'control.html', '/legacy-tv': 'legacy-tv.html', '/legacy-control': 'legacy-control.html' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary' };
 
@@ -91,4 +91,4 @@ server.on('upgrade', (req, socket, head) => {
   });
 });
 
-server.listen(PORT, () => console.log(`InstoreBuddy on ${PUBLIC_URL || lanUrl}  (TV: /, Handy: /control?s=…)`));
+server.listen(PORT, () => console.log(`InstoreBuddy on ${PUBLIC_URL || lanUrl}  (TV: /, Handy: /control?s=…, self-guided: /self)`));

@@ -59,9 +59,9 @@
   ol.steps { list-style:none; padding:0; margin-top:34px; font-weight:500; font-size:17px; line-height:1.25; }
   ol.steps li span { display:inline-block; width:22px; }
   .toggles { display:flex; justify-content:space-between; margin-top:28px; }
-  .pad { position:relative; width:242px; height:242px; margin:28px auto 0; touch-action:none; }
-  .pad img { position:absolute; inset:0; margin:auto; pointer-events:none; }
-  .pad .knob { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px; transition:transform .05s; }
+  #pad { position:relative; width:242px; height:242px; margin:28px auto 0; touch-action:none; }
+  #pad img { position:absolute; inset:0; margin:auto; pointer-events:none; }
+  #pad .knob { position:absolute; left:50%; top:50%; width:60px; height:60px; margin:-30px; transition:transform .05s; }
   .zooms { display:flex; gap:8px; margin-top:16px; } .zooms button { flex:1; justify-content:center; }
   .bubble { margin:36px 0 0 46px; padding:17px 16px; background:var(--blue); color:#fff; border-radius:18px; font-weight:500; font-size:16px; }
   .answer { margin-top:27px; padding:16px; border-radius:20px; }
@@ -99,6 +99,31 @@
   .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:#101116; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; }
   .spin { width:38px; height:38px; margin:40px auto 0; border:3px solid var(--line); border-top-color:var(--blue); border-radius:50%; animation:spin 1s linear infinite; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  /* self-guided (/self, Figma "S · Self guided"): Samsung header, info rows, offer teaser, device comparison */
+  header.sam { background:#090a10; color:#fff; min-height:80px; padding:24px 24px 0; align-items:flex-start; justify-content:flex-start; }
+  header.sam b { margin:-1px 0 0 74px; font-size:13px; }
+  .irow { background:#fff; border:1px solid #dce0eb; border-radius:16px; padding:16px; margin-top:16px; }
+  .irow b { display:block; font-weight:600; font-size:17px; } .irow small { display:block; color:var(--mute); font-size:13px; margin-top:5px; }
+  .hero { position:relative; height:258px; margin-top:16px; background:#090a10; border-radius:16px; overflow:hidden; }
+  .hero img { position:absolute; left:81px; top:10px; width:180px; height:238px; object-fit:contain; }
+  .tease { position:relative; height:230px; margin-top:12px; background:#090a10; border-radius:16px; color:#fff; overflow:hidden; }
+  .tease img { position:absolute; left:29px; top:37px; width:100px; height:126px; object-fit:contain; }
+  .tease .nm { position:absolute; left:20px; top:171px; width:118px; text-align:center; font-weight:600; font-size:12px; }
+  .tease .t1 { position:absolute; left:151px; top:31px; width:172px; font-weight:600; font-size:16px; }
+  .tease .t2 { position:absolute; left:150px; top:80px; width:180px; font-weight:600; font-size:44px; line-height:1.2; color:#d6d2ff; }
+  .tease .t3 { position:absolute; left:153px; top:144px; width:170px; font-size:12px; line-height:1.2; color:#e0e1ed; }
+  .h2 { font-weight:600; font-size:18px; margin-top:20px; }
+  .cmp { position:relative; height:396px; margin-top:16px; background:#090a10; border-radius:16px; color:#fff; overflow:hidden; touch-action:pan-y; }
+  .cmp .tag { position:absolute; left:50%; top:13px; transform:translateX(-50%); height:30px; padding:0 14px; border-radius:15px; background:var(--blue); font-weight:600; font-size:11px; line-height:30px; white-space:nowrap; }
+  .cmp .ph { position:absolute; top:60px; width:140px; height:190px; }
+  .cmp .ph img { width:100%; height:100%; object-fit:contain; }
+  .cmp .ph .sil { top:24px; }
+  .cmp .ring { position:absolute; width:28px; height:28px; border:2.5px solid #b4abff; border-radius:50%; box-shadow:0 0 10px rgba(180,171,255,.7); }
+  .cmp .nm { position:absolute; top:260px; width:171px; text-align:center; font-weight:600; font-size:12px; }
+  .cmp .v { position:absolute; top:293px; width:171px; text-align:center; font-weight:600; font-size:28px; }
+  .cmp .dots { position:absolute; left:50%; top:356px; transform:translateX(-50%); display:flex; gap:4px; padding:4px 8px; border-radius:16px; background:rgba(0,0,0,.75); border:1px solid rgba(255,255,255,.15); }
+  .cmp .dots button { width:16px; height:16px; display:grid; place-items:center; } .cmp .dots i { width:8px; height:8px; border-radius:4px; background:#8f8f8f; } .cmp .dots .on i { background:#fff; }
+  .cta.outline { margin-top:8px; background:#fff; color:#000; border:1px solid #000; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
@@ -122,6 +147,10 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
 const F = '/assets/figma/';
 const session = new URLSearchParams(location.search).get('s');
+// /self = self-guided version (Figma "S · Self guided"): the whole journey runs on the visitor's phone, no TV, no
+// session. Same screens and data as the paired controller; the TV-only steps are swapped for phone screens.
+const SELF = location.pathname === '/self';
+const EXPLORE = ['camera', 'display', 'battery', 'ai']; // self-guided: comparisons shown on the phone (dots = this order)
 
 // ---- journey state (moment numbers as in the Figma file)
 const st = { step: 'connect', cur: null, candidates: [], search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1,
@@ -172,7 +201,8 @@ async function detect() {
     const name = (androidName() || '').replace(/\s*\(.*\)$/, '');
     if (name) st.cur = find(name) || (/^SM-|^[A-Z0-9-]+$/.test(name) ? null : adHoc(name));
   }
-  go(st.cur ? '02' : '03');
+  st.detected = true;
+  if (!SELF || st.step === 'connect') go(st.cur ? '02' : '03'); // self-guided: detection runs while the entry screen shows
 }
 
 // ---- motion: orientation stream for the TV pointer + tilt (moment 05/06)
@@ -243,7 +273,8 @@ async function allowMotion() {
 }
 
 // ---- screens
-const header = (pill) => `<header><b>Galaxy upgrade</b>${pill}</header>`;
+const header = (pill) => SELF ? `<header class="sam"><img src="${F}samsung-white.svg" width="86" height="14" alt="Samsung"><b>Galaxy upgrade</b></header>`
+  : `<header><b>Galaxy upgrade</b>${pill}</header>`;
 const pillConn = () => !session ? '<span class="pill p-grey">Disconnected</span>'
   : dead ? '<span class="pill p-grey">Disconnected</span>'
   : connected ? `<span class="pill p-ok">Connected · Display ${esc(st.display)}</span>` : '<span class="pill p-grey">Connecting …</span>';
@@ -261,7 +292,8 @@ const SCREENS = {
   '02': () => `${header(pillConn())}<main><h1>We found your<br>${esc(curName())}</h1><p class="sub">Is this the phone you’d like to compare?</p>
     <div class="card found">${st.cur.img ? `<img class="photo" src="${st.cur.img}" alt="">` : ''}<div class="sil"></div><b>${esc(/^Galaxy/.test(curName()) ? 'Samsung ' + curName() : curName())}</b></div>
     <div class="center" style="margin-top:33px"><span class="pill p-ok">Automatically detected</span></div>
-    <p class="muted" style="margin:30px 6px 0;font-size:14px">Your TV shows an early trade-in estimate.<br>Confirm your details for a personal offer.</p></main>
+    ${SELF ? '<div class="irow"><b>You’re in control</b><small>We use available device information to suggest your model. You can always choose another one.</small></div>'
+    : '<p class="muted" style="margin:30px 6px 0;font-size:14px">Your TV shows an early trade-in estimate.<br>Confirm your details for a personal offer.</p>'}</main>
     ${bottom(`Yes, compare my ${curName()}`, 'yes', 'Not my phone? Choose another model', 'choose')}`,
   '03': () => {
     const q = st.search.trim().toLowerCase();
@@ -273,6 +305,47 @@ const SCREENS = {
     <div class="chips">${POPULAR.map((n) => `<button class="pill p-chip" data-act="pick" data-name="${n}">${n}</button>`).join('')}</div>
     ${st.help ? '<p class="muted" style="margin-top:20px;font-size:14px">Ask a store employee – they’ll find your model with you.</p>' : ''}</main>
     ${bottom(st.cur ? `Use ${/^Galaxy/.test(curName()) ? 'Samsung ' : ''}${curName()}` : 'Choose your phone', 'use', 'Can’t find your phone? Get help', 'help', !st.cur)}`;
+  },
+  // ---- self-guided screens (S02 entry, S08–10 comparison home, S12 explore, S18 calculating)
+  entry: () => `${header()}<main style="padding-top:26px"><h1>Get your personal<br>trade-in offer</h1><p class="sub" style="margin-top:16px">Galaxy AI. A new way to make every day yours.</p>
+    <div class="hero"><img src="${nw().img}" alt="${esc(nw().name)}"></div>
+    <div class="irow"><b>Your phone has more to give</b><small>Compare your current phone with the new Galaxy and discover your personal offer.</small></div></main>
+    ${bottom('Compare your phone', 'start', 'Website route · continue online', '')}`,
+  home: () => {
+    const est = value(st.cur);
+    return `${header()}<main style="padding-top:26px"><h1>Your personal<br>Galaxy offer</h1>
+    <div class="tease"><img src="${nw().img}" alt=""><p class="nm">${esc(nw().name)}</p>
+      <p class="t1">Your new ${esc(nw().name)} could cost</p><p class="t2">${fmt(Math.max(0, nw().price - est))}</p>
+      <p class="t3">(your current phone is eligible for a trade-in value of up to ${fmt(est)})*</p></div>
+    <p class="h2">Compare your ${esc(curName())}</p>
+    <div style="margin-top:2px">${FEATURE_ORDER.map((k) => `<button class="feat" data-act="feature" data-f="${k}"><img src="${FEATURES[k].icon || `${F}icon-${k}.svg`}" alt=""><span><b>${FEATURES[k].label}</b><small>${FEATURES[k].sub}</small></span></button>`).join('')}</div>
+    <p class="muted" style="margin-top:16px;font-size:11px">* Illustrative estimate. Your personal offer depends on storage and condition.</p></main>
+    ${bottom('Redeem your personal Galaxy offer', 'offer', 'Change phone model', 'choose')}`;
+  },
+  explore: () => {
+    const f = FEATURES[st.feature], n = nw(), c = st.cur || {}, cam = st.feature === 'camera';
+    const right = f.right ? f.right(n) : `${n.mp} MP`;
+    return `${header()}<main style="padding-top:26px"><h1>${esc(f.title)}</h1>
+    <div class="cmp" id="cmp"><span class="tag">${esc(f.leftLabel)}</span>
+      <div class="ph" style="left:12px">${c.img ? `<img src="${c.img}" alt="">` : '<div class="sil"></div>'}</div>
+      <div class="ph" style="left:186px"><img src="${n.img}" alt=""></div>
+      ${cam ? `${c.img ? '<span class="ring" style="left:51px;top:73px"></span>' : ''}<span class="ring" style="left:220px;top:81px"></span>` : ''}
+      <p class="nm" style="left:0">${esc(curName())}</p><p class="nm" style="left:171px">${esc(n.name)}</p>
+      <p class="v" style="left:0">${esc(f.left(c))}</p><p class="v" style="left:171px;color:#c9c3ff">${esc(right)}</p>
+      <div class="dots">${EXPLORE.map((k) => `<button class="${k === st.feature ? 'on' : ''}" data-act="explore" data-f="${k}" aria-label="${esc(FEATURES[k].label)}"><i></i></button>`).join('')}</div></div>
+    <div class="irow"><b>${esc(f.a[0])}</b><small>${esc(f.a[1])}</small></div></main>
+    <div class="bottom" style="padding-top:13px"><button class="cta" data-act="offer">Redeem your personal Galaxy offer</button>
+      <button class="cta outline" data-act="all">Explore more features</button></div>`;
+  },
+  calc: () => {
+    const done = (i) => st.calc > i, row = (i, t, d) => `<div class="irow"><b>${done(i) ? '✓  ' : ''}${t}${done(i) ? '' : '…'}</b><small>${d}</small></div>`;
+    return `${header()}<main style="padding-top:26px"><p class="label" style="color:var(--blue)">CALCULATING QUOTE</p>
+    <h1 style="margin-top:16px">Your Galaxy offer<br>is taking shape.</h1><p class="sub" style="margin-top:16px">We’re checking local eligibility and calculating your estimate.</p>
+    ${row(0, 'Device details confirmed', `${esc(curName())} · ${esc(st.storage)} · Screen ${st.screen === 'intact' ? 'intact' : 'cracked'}`)}
+    ${row(1, done(1) ? 'Trade-in eligibility checked' : 'Checking trade-in eligibility', 'Using your model and condition answers.')}
+    ${row(2, done(2) ? 'Personal offer calculated' : 'Calculating your personal offer', 'Retail price − trade-in − applicable offers')}
+    <p class="muted" style="margin-top:16px;font-size:13px">No value is shown until a valid quote is returned.</p><div class="spin" style="margin-top:28px"></div></main>
+    <div class="bottom"><p class="second" style="margin-top:50px">Keep this page open</p></div>`;
   },
   '04': () => `${header(pillConn())}<main><h1>Compare your<br>${esc(curName())}</h1>
     <p class="sub">with ${esc(nw().name)}  ·  <button data-act="change" style="color:inherit">Change</button></p>
@@ -347,14 +420,15 @@ const SCREENS = {
     <div class="card ticket"><p class="label">PERSONAL GALAXY OFFER</p><div class="amt">${fmt(o.price)}</div><p style="color:var(--ok);font-size:13px;margin-top:12px">incl. ${fmt(o.tradeIn)} illustrative trade-in</p>
       <div class="qr">${qrSvg(o.code)}</div><div class="code">${esc(o.code)}</div></div>
     <p class="muted" style="margin:27px 4px 0;font-size:14px">Show this offer to a store employee.<br>They’ll confirm the device condition and final price.</p></main>
-    ${session && !dead ? bottom('Save offer to my phone', 'save', 'Finish & disconnect from TV', 'finish') : bottom('Done', 'toDone', '', '')}`;
+    ${SELF ? bottom('Save offer to my phone', 'save', 'Finish session', 'finish')
+    : session && !dead ? bottom('Save offer to my phone', 'save', 'Finish & disconnect from TV', 'finish') : bottom('Done', 'toDone', '', '')}`;
   },
   '14': () => `${header('<span class="pill p-grey">Disconnected</span>')}<main style="padding-top:30px">
     <div class="done"><img src="${F}saved-disc.svg" width="104" height="104" alt=""><img src="${F}check-saved.svg" width="52" height="52" alt=""></div>
-    <h1 style="font-size:31px;margin-top:43px">You’re all set.</h1><p class="sub" style="font-size:17px;margin-top:22px">Your phone is disconnected from the TV. Your saved offer is still right here.</p>
+    <h1 style="font-size:31px;margin-top:43px">You’re all set.</h1><p class="sub" style="font-size:17px;margin-top:22px">${SELF ? 'Show your saved offer to a store employee. It’s still right here on your phone.' : 'Your phone is disconnected from the TV. Your saved offer is still right here.'}</p>
     ${saved() ? `<div class="card" style="margin-top:37px;padding:19px;border-radius:20px"><b style="font-weight:600;font-size:18px">Your personal Galaxy offer</b><p style="color:var(--blue);font-weight:600;font-size:19px;margin-top:16px">${esc(saved().code)}</p><p class="muted" style="font-size:12px;margin-top:14px">Demo only · not redeemable</p></div>` : ''}
     ${st.help ? '<p class="muted" style="margin-top:20px">Scan the code on the TV to compare another phone.</p>' : ''}</main>
-    ${bottom('View my saved offer', 'viewSaved', 'Compare another phone', 'again', !saved())}`,
+    ${bottom('View my saved offer', 'viewSaved', 'Compare another phone', SELF ? 'restart' : 'again', !saved())}`,
 };
 
 // ---- Horizontal Lock: full-screen camera UI, identical to the virtual phone on the TV (lock on first, then off)
@@ -413,7 +487,7 @@ const PV_ACT = {
     }, 700);
   },
   next: () => pvGo(st.pv.step + 1), back: () => pvGo(st.pv.step - 1), again: () => pvGo(0), recal: () => pvCalibrate(),
-  exit: () => { pvClear(); go('04'); },
+  exit: () => { pvClear(); go(home()); },
   motion: () => pvPermission(),
   notif: () => { pvSet({ notif: false }); pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1500)); },
   key: (el) => {
@@ -460,7 +534,7 @@ function wireCam() {
     const b = e.target.closest('[data-cam]');
     if (!b) return;
     if (b.dataset.cam === 'lock') { st.hlock = !st.hlock; push(); render(); }
-    if (b.dataset.cam === 'exit') go('04');
+    if (b.dataset.cam === 'exit') go(home());
     if (b.dataset.cam === 'recal') recalibrate();
   };
 }
@@ -509,7 +583,7 @@ function wireZoom() {
   root.onclick = (e) => {
     const b = e.target.closest('[data-zp],[data-cam]');
     if (b?.dataset.zp) zm.t = +b.dataset.zp;
-    if (b?.dataset.cam === 'exit') go('04');
+    if (b?.dataset.cam === 'exit') go(home());
   };
 }
 
@@ -532,6 +606,11 @@ function render() {
     q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
   }
   if (st.step === '06') { if (inPv()) wirePv(); else if (inCam()) wireCam(); else if (inZm()) wireZoom(); else wirePad(); }
+  if (st.step === 'explore') { // swipe between the comparisons
+    const cmp = $('#cmp'); let x0 = null;
+    cmp.onpointerdown = (e) => { x0 = e.clientX; };
+    cmp.onpointerup = (e) => { if (x0 === null || Math.abs(e.clientX - x0) < 40) return; const i = EXPLORE.indexOf(st.feature) + (e.clientX < x0 ? 1 : -1); x0 = null; st.feature = EXPLORE[(i + EXPLORE.length) % EXPLORE.length]; render(); };
+  }
   if (st.step === '07') $('#askForm').onsubmit = (e) => { e.preventDefault(); const v = $('#askIn').value.trim(); if (!v) return; st.ai = { q: v, a: FREE_ANSWER }; render(); };
 }
 
@@ -549,16 +628,27 @@ function wirePad() {
   pad.onpointermove = (e) => { if (e.buttons || e.pointerType === 'touch') move(e); };
 }
 
+const home = () => (SELF ? 'home' : '04'); // feature list: paired 04, self-guided comparison home (S08–10)
+// self-guided S18: the three checks tick off one after another, then the reveal (illustrative timing, no real quote)
+function calcQuote() {
+  st.calc = 1; go('calc');
+  [1, 2, 3].forEach((n, i) => setTimeout(() => { if (st.step !== 'calc') return; if (n < 3) { st.calc = n + 1; render(); } else ACT.reveal(); }, 900 * (i + 1)));
+}
+
 // ---- actions (one delegate for every screen)
 const ACT = {
-  yes: () => go('04'), choose: () => { st.search = ''; go('03'); }, help: () => { st.help = true; render(); },
-  pick: (el) => { st.cur = find(el.dataset.name); render(); }, use: () => go('04'),
+  yes: () => go(home()), choose: () => { st.search = ''; go('03'); }, help: () => { st.help = true; render(); },
+  pick: (el) => { st.cur = find(el.dataset.name); render(); }, use: () => go(home()),
+  start: () => go(st.detected ? (st.cur ? '02' : '03') : 'connect'), // self-guided entry
+  explore: (el) => { st.feature = el.dataset.f; render(); },
+  restart: () => { st.offer = null; st.storage = st.screen = null; go('entry'); },
   change: () => { st.newKey = NEW_ORDER[(NEW_ORDER.indexOf(st.newKey) + 1) % NEW_ORDER.length]; push(); render(); },
   // Pointer features need the phone calibrated while pointing at the TV. After Horizontal Lock (phone held upright)
   // the calibration screen (05) comes first, so "I'm ready" sets the zero point in the pointing posture.
   feature: (el) => {
     const f = el.dataset.f;
     st.feature = f; st.zoom = 1; st.hlock = true; hl.target = 0; // hlock: starts with the lock on
+    if (SELF && EXPLORE.includes(f)) return go('explore'); // no TV: the comparison is shown on the phone
     // Horizontal Lock never needs the calibration screen (absolute roll): ask for motion right in this tap and go.
     // So 05 only shows for the first pointer feature (Figma moment 05) and when switching from Horizontal Lock.
     if (f === 'hlock') { if (st.motion !== 'touch') allowMotion(); else go('06'); return; }
@@ -567,8 +657,8 @@ const ACT = {
     if (f === 'privacy') { st.pv = pvInitial(); if (st.motion === 'motion') st.posture = 'upright'; go('06'); pvPermission(); return; } // ask in this tap already
     go(st.motion === 'touch' || (st.motion === 'motion' && st.posture === 'pointer') ? '06' : '05');
   },
-  more: () => toast('More features coming soon.'), all: () => go('04'),
-  askAi: () => { st.ai = null; go('07'); }, controls: () => go(st.motion ? '06' : '05'),
+  more: () => toast('More features coming soon.'), all: () => go(home()),
+  askAi: () => { st.ai = null; go('07'); }, controls: () => SELF ? go(EXPLORE.includes(st.feature) ? 'explore' : home()) : go(st.motion ? '06' : '05'),
   motion: allowMotion, motionOn: allowMotion,
   touch: () => { st.motion = 'touch'; gyroOn = false; if (st.step !== '06') go('06'); else { push(); render(); } },
   zoomIn: () => { st.zoom = Math.min(2.5, st.zoom + 0.5); push(); }, zoomOut: () => { st.zoom = Math.max(1, st.zoom - 0.5); push(); },
@@ -578,6 +668,7 @@ const ACT = {
   toStorage: () => go('08'), toScreen: () => go('09'), toReview: () => go('10'), editPhone: () => { st.search = ''; go('03'); },
   screen: (el) => { st.screen = el.dataset.v; render(); }, power: (el) => { st.power = el.dataset.v; render(); }, body: (el) => { st.body = el.dataset.v; render(); },
   reveal: () => {
+    if (SELF && st.step !== 'calc') return calcQuote(); // self-guided: S18 "taking shape" first
     const tradeIn = value(st.cur, st), price = Math.max(0, nw().price - tradeIn);
     st.offer = { tradeIn, price, code: st.offer?.code || 'DEMO-GX-' + String(Math.floor(1000 + Math.random() * 9000)), cur: curName(), next: nw().name };
     go('11');
@@ -586,7 +677,7 @@ const ACT = {
   save: () => { try { localStorage.setItem('ib.offer', JSON.stringify({ ...st.offer, saved: Date.now() })); toast('Saved on this phone.'); } catch { toast('Saving is blocked in this browser – take a screenshot instead.'); } },
   finish: () => {
     if (st.offer && !saved()) ACT.save();
-    dead = true; gyroOn = false; // before go(): screen 14 renders as disconnected; the flow message still goes out
+    dead = !SELF; gyroOn = false; // before go(): screen 14 renders as disconnected; the flow message still goes out
     go('14');
     setTimeout(() => ws?.close(), 300); // let the TV get step 14 first, then it resets to idle with a fresh QR
   },
@@ -607,7 +698,8 @@ document.addEventListener('click', () => {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
 });
 
-if (session) { connect(); render(); detect(); preloadScene(() => { if (inCam()) render(); }); } // preload: clip buffers during detection
+if (SELF) { st.step = 'entry'; render(); detect(); preloadScene(() => { if (inCam()) render(); }); }
+else if (session) { connect(); render(); detect(); preloadScene(() => { if (inCam()) render(); }); } // preload: clip buffers during detection
 else { st.step = 'nosession'; render(); }
 </script>
 </body>
