@@ -4,14 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Galaxy upgrade</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:SamsungBody; src:url(/fonts/SamsungSSBody-Regular.ttf) format('truetype'); font-weight:100 900; font-display:swap; }
+  @font-face { font-family:SamsungHead; src:url(/fonts/SamsungSSHead-Bold.ttf) format('truetype'); font-weight:100 900; font-display:swap; }
+</style>
 <style>
   /* tokens from the Figma file (Phone · Private controller) */
   :root { --bg:#f7f8fc; --ink:#101116; --mute:#626675; --blue:#284ff0; --line:#dde1e9; --sel:#ecf0ff; --chip:#e6ebf5;
     --okbg:#e6f3ed; --ok:#166854; --bluebg:#e8edff; --warnbg:#fff1d4; --warn:#78591a; --white:#fff; }
   * { box-sizing:border-box; margin:0; }
-  html, body { background:var(--bg); color:var(--ink); font:400 15px/1.25 Inter, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
+  html, body { background:var(--bg); color:var(--ink); font:400 15px/1.25 SamsungBody, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
   body.dark { --bg:#11142a; --ink:#fff; --mute:#c3c6de; background:#11142a; }
   button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
   #app { min-height:100dvh; display:flex; flex-direction:column; max-width:480px; margin:0 auto; }
@@ -23,7 +25,7 @@
   .p-grey { background:#e8ebf0; color:var(--mute); } .p-warn { background:var(--warnbg); color:var(--warn); font-size:11px; }
   .p-dark { background:#2a3157; color:#e5e6ff; } .p-chip { background:var(--chip); color:var(--ink); } .p-white { background:#fff; color:var(--ink); }
   main { flex:1; padding:30px 23px 24px; }
-  h1 { font-weight:600; font-size:30px; line-height:1.25; }
+  h1 { font-family:SamsungHead, SamsungBody, sans-serif; font-weight:600; font-size:30px; line-height:1.25; }
   .sub { color:var(--mute); margin-top:11px; }
   .card { background:#fff; border:1px solid var(--line); border-radius:18px; }
   .opt { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:70px; padding:12px 17px; margin-top:12px;
@@ -53,7 +55,7 @@
   .sil::after { content:""; position:absolute; left:9px; top:11px; width:16px; height:42px; background:#56616b; border-radius:7px; }
   .found b { position:absolute; left:21px; top:184px; font-weight:600; font-size:20px; }
   .search { display:flex; align-items:center; gap:12px; height:56px; padding:0 15px; margin-top:28px; background:#fff; border:1px solid var(--blue); border-radius:14px; }
-  .search input { flex:1; border:0; outline:0; font:400 16px Inter, sans-serif; background:none; color:var(--ink); }
+  .search input { flex:1; border:0; outline:0; font:400 16px SamsungBody, sans-serif; background:none; color:var(--ink); }
   .halo { position:relative; width:184px; height:184px; margin:35px auto 0; }
   .halo img { position:absolute; inset:0; margin:auto; }
   ol.steps { list-style:none; padding:0; margin-top:34px; font-weight:500; font-size:17px; line-height:1.25; }
@@ -68,7 +70,7 @@
   .answer .who { display:flex; align-items:center; gap:12px; color:var(--blue); font-weight:600; font-size:14px; }
   .answer p { margin-top:21px; font-size:16px; white-space:pre-line; }
   .ask { display:flex; align-items:center; height:56px; margin-top:26px; padding:0 17px; background:#fff; border:1px solid var(--line); border-radius:28px; }
-  .ask input { flex:1; border:0; outline:0; font:400 14px Inter, sans-serif; color:var(--ink); background:none; }
+  .ask input { flex:1; border:0; outline:0; font:400 14px SamsungBody, sans-serif; color:var(--ink); background:none; }
   .privacy { display:flex; align-items:center; gap:13px; height:66px; padding:0 15px; margin-top:43px; background:#eaf2ee; border-radius:14px; color:var(--ok); font-weight:500; font-size:14px; }
   .review { margin-top:34px; padding:0 17px; }
   .review div { display:flex; align-items:center; height:54px; border-top:1px solid var(--line); }
@@ -112,7 +114,7 @@
   .tease .t1 { position:absolute; left:151px; top:31px; width:172px; font-weight:600; font-size:16px; }
   .tease .t2 { position:absolute; left:150px; top:80px; width:180px; font-weight:600; font-size:44px; line-height:1.2; color:#d6d2ff; }
   .tease .t3 { position:absolute; left:153px; top:144px; width:170px; font-size:12px; line-height:1.2; color:#e0e1ed; }
-  .h2 { font-weight:600; font-size:18px; margin-top:20px; }
+  .h2 { font-family:SamsungHead, SamsungBody, sans-serif; font-weight:600; font-size:18px; margin-top:20px; }
   .cmp { position:relative; height:396px; margin-top:16px; background:#090a10; border-radius:16px; color:#fff; overflow:hidden; touch-action:pan-y; }
   .cmp .tag { position:absolute; left:50%; top:13px; transform:translateX(-50%); height:30px; padding:0 14px; border-radius:15px; background:var(--blue); font-weight:600; font-size:11px; line-height:30px; white-space:nowrap; }
   .cmp .ph { position:absolute; top:60px; width:140px; height:190px; }

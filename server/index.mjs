@@ -15,7 +15,7 @@ const useHttps = process.env.HTTPS === '1';
 const PUBLIC_URL = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
 const PAGES = { '/': 'tv.html', '/tv': 'tv.html', '/control': 'control.html', '/self': 'control.html', '/promoter': 'promoter.html', '/legacy-tv': 'legacy-tv.html', '/legacy-control': 'legacy-control.html' };
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary' };
+  '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.glb': 'model/gltf-binary', '.ttf': 'font/ttf' };
 
 function lanIp() {
   for (const list of Object.values(os.networkInterfaces()))

@@ -4,19 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Galaxy upgrade · Promoter</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:SamsungBody; src:url(/fonts/SamsungSSBody-Regular.ttf) format('truetype'); font-weight:100 900; font-display:swap; }
+  @font-face { font-family:SamsungHead; src:url(/fonts/SamsungSSHead-Bold.ttf) format('truetype'); font-weight:100 900; font-display:swap; }
+</style>
 <style>
   /* Figma "Promoter · Scanned offer": opened by scanning the offer QR on the visitor's phone (paired and self-guided) */
   :root { --bg:#f7f8fc; --ink:#101116; --mute:#626675; --blue:#284ff0; --line:#dde1e9; --ok:#166854; --bluebg:#e8edff; }
   * { box-sizing:border-box; margin:0; }
-  html, body { background:var(--bg); color:var(--ink); font:400 15px/1.25 Inter, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
+  html, body { background:var(--bg); color:var(--ink); font:400 15px/1.25 SamsungBody, system-ui, sans-serif; -webkit-tap-highlight-color:transparent; }
   #app { min-height:100dvh; display:flex; flex-direction:column; max-width:480px; margin:0 auto; }
   header { display:flex; align-items:flex-start; min-height:80px; padding:24px 24px 0; background:#090a10; color:#fff; }
   header b { margin:-1px 0 0 74px; font-weight:600; font-size:13px; }
   main { flex:1; display:flex; flex-direction:column; gap:24px; padding:26px 24px; }
   .eyebrow { font-weight:600; font-size:11px; color:var(--blue); }
-  h1 { font-weight:600; font-size:30px; line-height:1.25; margin-top:12px; }
+  h1 { font-family:SamsungHead, SamsungBody, sans-serif; font-weight:600; font-size:30px; line-height:1.25; margin-top:12px; }
   .sub { color:var(--mute); margin-top:12px; }
   .label { font-weight:600; font-size:11px; color:var(--mute); }
   .offer { display:flex; flex-direction:column; gap:20px; padding:22px; background:#fff; border:1px solid var(--line); border-radius:22px; }
@@ -28,13 +30,13 @@
   .note { padding:16px; background:#fff; border:1px solid var(--line); border-radius:16px; }
   .note b { display:block; font-weight:600; font-size:17px; } .note small { font-size:15px; }
   .bottom { position:sticky; bottom:0; background:#fff; padding:18px 24px calc(26px + env(safe-area-inset-bottom)); }
-  .cta { display:block; width:100%; height:52px; border:0; border-radius:26px; background:var(--blue); color:#fff; font:600 13px Inter, sans-serif; cursor:pointer; }
+  .cta { display:block; width:100%; height:52px; border:0; border-radius:26px; background:var(--blue); color:#fff; font:600 13px SamsungBody, sans-serif; cursor:pointer; }
   /* in-page scanner (BarcodeDetector: Android Chrome); elsewhere the phone's camera app scans the next QR */
   .scan { position:fixed; inset:0; z-index:5; background:#000; display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; }
   .scan video { width:100%; height:100%; object-fit:cover; position:absolute; inset:0; }
   .scan .frame { position:relative; width:240px; height:240px; border:3px solid #fff; border-radius:24px; box-shadow:0 0 0 2000px rgba(0,0,0,.45); }
   .scan p { position:relative; margin-top:24px; font-weight:600; }
-  .scan button { position:absolute; top:calc(16px + env(safe-area-inset-top)); left:16px; height:36px; padding:0 14px; border:0; border-radius:18px; background:rgba(0,0,0,.6); color:#fff; font:600 13px Inter, sans-serif; }
+  .scan button { position:absolute; top:calc(16px + env(safe-area-inset-top)); left:16px; height:36px; padding:0 14px; border:0; border-radius:18px; background:rgba(0,0,0,.6); color:#fff; font:600 13px SamsungBody, sans-serif; }
   .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); width:max-content; max-width:90vw; background:#101116; color:#fff; padding:10px 16px; border-radius:20px; font-size:13px; text-align:center; }
 </style>
 </head>

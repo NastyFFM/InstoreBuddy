@@ -4,17 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Galaxy – TV</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family:SamsungBody; src:url(/fonts/SamsungSSBody-Regular.ttf) format('truetype'); font-weight:100 900; font-display:swap; }
+  @font-face { font-family:SamsungHead; src:url(/fonts/SamsungSSHead-Bold.ttf) format('truetype'); font-weight:100 900; font-display:swap; }
+</style>
 <style>
   /* TV · Shared display. The stage is the Figma frame (960 × 540) scaled to the screen, so positions match 1:1. */
   * { box-sizing:border-box; margin:0; }
-  html, body { height:100%; overflow:hidden; background:#090a10; color:#fff; font-family:Inter, system-ui, sans-serif; }
+  html, body { height:100%; overflow:hidden; background:#090a10; color:#fff; font-family:SamsungBody, system-ui, sans-serif; }
   #stage { position:absolute; left:50%; top:50%; width:960px; height:540px; transform-origin:0 0; background:#090a10; overflow:hidden; }
   #stage > *, .abs > * { position:absolute; }
-  .logo { left:34px; top:24px; font-weight:700; font-size:16px; line-height:1.25; }
+  .logo { left:34px; top:24px; width:86px; height:auto; }
   .tag { left:700px; top:22px; width:225px; height:30px; padding:7px 12px; border-radius:15px; background:#20232e; color:#dddfed; font-weight:600; font-size:12px; line-height:1.25; }
   .t { line-height:1.25; }
+  .hd { font-family:SamsungHead, SamsungBody, sans-serif; }
   .sb { font-weight:600; } .md { font-weight:500; }
   .img { object-fit:contain; }
   .foot { left:36px; top:487px; width:888px; color:#b9bdcf; font-size:15px; line-height:1.25; }
@@ -52,7 +55,7 @@
   .pvstep b { display:block; margin-bottom:4px; color:#8fb0ff; font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
   /* fullscreen button: top right, always visible until the TV is in fullscreen */
   #fs { position:fixed; right:14px; top:14px; z-index:20; display:flex; align-items:center; gap:8px; height:40px; padding:0 14px 0 11px; border:1px solid #2a2d36;
-    border-radius:20px; background:rgba(26,28,34,.85); color:#dddfed; font:600 13px Inter, system-ui, sans-serif; cursor:pointer; transition:opacity .4s; }
+    border-radius:20px; background:rgba(26,28,34,.85); color:#dddfed; font:600 13px SamsungBody, system-ui, sans-serif; cursor:pointer; transition:opacity .4s; }
   #fs:hover { background:#20232e; color:#fff; }
   body.fullscreen #fs { opacity:0; pointer-events:none; }
   body.fullscreen.idle { cursor:none; }
@@ -89,7 +92,7 @@ addEventListener('resize', fit); fit();
 // ---- building blocks (Figma coordinates)
 const at = (l, t, w, h) => `left:${l}px;top:${t}px;${w ? `width:${w}px;` : ''}${h ? `height:${h}px;` : ''}`;
 const txt = (l, t, w, size, color, html, cls = '') => `<p class="t ${cls}" style="${at(l, t, w)}font-size:${size}px;color:${color}">${html}</p>`;
-const head = (tag) => `<p class="logo">SAMSUNG</p><p class="tag">${esc(tag)}</p>`;
+const head = (tag) => `<img class="logo" src="/assets/Samsung_wordmark.svg" alt="Samsung"><p class="tag">${esc(tag)}</p>`;
 const photo = (src, l, t, w, h) => src ? `<img class="img" src="${src}" style="${at(l, t, w, h)}" alt="">` : `<div class="sil" style="${at(l, t, w, h)}"><i></i></div>`;
 const qrBox = () => { const q = qrcode(0, 'M'); q.addData(`${base}/control?s=${encodeURIComponent(sessionId)}`); q.make(); return `<div class="qr">${q.createSvgTag({ cellSize: 3, margin: 0 })}</div>`; };
 const ultra = NEW.s26u;
@@ -103,7 +106,7 @@ const PRIVATE_SUB = { '08': 'A few quick questions on your phone.', '09': 'You�
 function idle() {
   return `${head('Ready to connect')}
     ${txt(42, 86, 500, 21, '#d6d2ff', `Own a ${OWNERS[ownerIdx]}?`, 'md fade')}
-    ${txt(42, 125, 540, 48, '#fff', 'Your next Galaxy.<br>Your personal offer.', 'sb')}
+    ${txt(42, 125, 540, 48, '#fff', 'Your next Galaxy.<br>Your personal offer.', 'sb hd')}
     ${txt(44, 271, 450, 21, '#d7d8e5', 'compare your current phone with the new one and receive your personal galaxy offer.')}
     ${photo(ultra.img, 570, 60, 330, 410)}
     ${sessionId ? qrBox() : ''}
@@ -116,7 +119,7 @@ function compare(withChips) { // moments 02 + 04: same positions, chips added at
     ${txt(314, 101, 270, 22, '#d6d2ff', esc(nw().name), 'sb')}
     ${photo(c.img, 38, 150, 244, 281)}
     ${photo(nw().img, 308, 144, 238, 314)}
-    ${txt(590, 120, 350, 33, '#fff', 'Your new Galaxy<br>could cost')}
+    ${txt(590, 120, 350, 33, '#fff', 'Your new Galaxy<br>could cost', 'hd')}
     <p class="t sb" style="${at(588, 219, 350)}font-size:82px;line-height:1.2;color:#d6d2ff">${flow.indicative != null ? fmt(flow.indicative) : 'XX€'}</p>
     <p class="t" style="${at(594, 329, 340)}font-size:19px;line-height:1.2;color:#e0e1ed">${flow.tradeInEst != null ? `(with up to ${fmt(flow.tradeInEst)} trade-in for your current phone)` : '(when you trade in your current phone)'}</p>
     <p class="t" style="${at(594, 412, 340)}font-size:13px;line-height:1.2;color:#b9bdcf">Indicative price only. Confirm storage, condition and eligibility on your phone for your personal offer.</p>
@@ -129,14 +132,14 @@ const ordinal = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2
 
 function find() {
   return `${head(`Connected · Display ${DISPLAY}`)}
-    ${txt(50, 140, 600, 53, '#fff', 'Find your phone.<br>Meet your next one.', 'sb')}
+    ${txt(50, 140, 600, 53, '#fff', 'Find your phone.<br>Meet your next one.', 'sb hd')}
     ${txt(52, 285, 540, 24, '#c8cbd9', 'Choose your current model on your phone.')}
     ${photo(ultra.img, 620, 90, 250, 350)}
     <p class="t" style="${at(36, 482, 888)}font-size:15px;color:#b9bdcf">Your search stays on your phone.</p>`;
 }
 function calibrate() {
   return `${head(`${FEATURES[flow.feature].label} · Getting ready`)}
-    ${txt(50, 104, 860, 44, '#fff', 'Point your phone here.', 'sb')}
+    ${txt(50, 104, 860, 44, '#fff', 'Point your phone here.', 'sb hd')}
     ${txt(52, 169, 800, 22, '#c8cbd9', 'Line up the target, then tap “I’m ready” on your phone.')}
     <img class="halo" src="${F}calib-outer.svg" style="${at(386, 230, 172, 172)}" alt="">
     <img src="${F}calib-inner.svg" style="${at(416, 260, 112, 112)}" alt="">
@@ -148,7 +151,7 @@ function live() { // moment 06: old left, new right; pointer + hotspots on the n
   const focus = hs.find((h) => h.id === focused) || hs[0];
   const rightVal = focus ? focus.value : f.right ? f.right(n) : '–', rightLabel = focus ? focus.label : f.leftLabel;
   return `${head(`${f.label} · Live control`)}
-    ${txt(38, 76, 850, 38, '#fff', f.title, 'sb')}
+    ${txt(38, 76, 850, 38, '#fff', f.title, 'sb hd')}
     <div style="${at(456, 142, 1, 300)}background:#353a50"></div>
     ${txt(40, 143, 350, 24, '#fff', esc(c.name || 'Your phone'), 'sb')}
     ${txt(505, 143, 400, 24, '#fff', esc(n.name), 'sb')}
@@ -175,7 +178,7 @@ function hlock() {
     <div style="${at(0, 0, 960, 540)}background:linear-gradient(90deg, rgba(9,10,16,.85) 0%, rgba(9,10,16,0) 45%)"></div>
     ${on ? `<div id="hlFrame" style="${at(L, T, S.sw, S.sh)}"><div class="hlw" style="${worldAt(S.ox - L, S.oy - T)}">${sceneVideo()}</div></div>` : ''}
     ${head(`Horizontal Lock · ${on ? 'On' : 'Off'}`)}
-    ${txt(46, 84, 300, 30, '#fff', on ? 'With<br>Horizontal Lock.' : 'Without<br>Horizontal Lock.', 'sb')}
+    ${txt(46, 84, 300, 30, '#fff', on ? 'With<br>Horizontal Lock.' : 'Without<br>Horizontal Lock.', 'sb hd')}
     ${txt(48, 168, 250, 16, '#d7d8e5', on ? 'Turn your phone – the horizon in your video stays level.' : 'Turn your phone and watch your video tilt.')}
     <div id="hlPhone" style="${at(L - HLX.bez, T - HLX.bez, S.sw + 2 * HLX.bez, S.sh + 2 * HLX.bez)}border-radius:24px">
       <div id="hlScreen" style="${at(HLX.bez, HLX.bez, S.sw, S.sh)}border-radius:17px"><div style="width:${CAM_W}px;height:${CAM_H}px;transform:scale(${S.sw / CAM_W});transform-origin:0 0">${camHTML(on)}</div></div></div>
@@ -221,13 +224,13 @@ function pvStepText() {
 function privacy() {
   return `<div style="${at(0, 0, 960, 540)}background:radial-gradient(ellipse at 75% 45%, #12306e 0%, #071230 45%, #03050c 80%)"></div>
     ${head('Privacy Display · Live')}
-    <p class="t" style="${at(46, 82, 420)}font:500 11px/1.3 ui-monospace, Menlo, monospace;letter-spacing:.16em;color:#9fb4e8">GALAXY S26 ULTRA  /  PRIVACY DISPLAY</p>
-    <p class="t" style="${at(44, 104, 420)}font-size:50px;line-height:1;font-weight:800;letter-spacing:-.02em;color:#f4f6ff">Feel the<br>Privacy<br><span style="color:#8fb0ff">Display.</span></p>
+    <p class="t" style="${at(46, 82, 420)}font:500 11px/1.3 SamsungBody, sans-serif;letter-spacing:.16em;color:#9fb4e8">GALAXY S26 ULTRA  /  PRIVACY DISPLAY</p>
+    <p class="t hd" style="${at(44, 104, 420)}font-size:50px;line-height:1;font-weight:800;letter-spacing:-.02em;color:#f4f6ff">Feel the<br>Privacy<br><span style="color:#8fb0ff">Display.</span></p>
     ${txt(46, 272, 420, 18, '#fff', 'Tilt your phone. See what others can’t.', 'sb')}
     <div id="pvStep" class="pvstep" style="${at(46, 314, 330)}">${pvStepText()}</div>
-    <p id="pvAngle" class="t" style="${at(46, 452, 330)}font:500 13px ui-monospace, Menlo, monospace;color:#9fb4e8">VIEWING ANGLE  0°</p>
+    <p id="pvAngle" class="t" style="${at(46, 452, 330)}font:500 13px SamsungBody, sans-serif;color:#9fb4e8">VIEWING ANGLE  0°</p>
     <div id="p3" style="${at(P3.l, P3.t, P3.w, P3.h)}overflow:hidden"></div>
-    <p class="t" style="${at(P3.l + P3.w / 2 - 140, 486, 280)}text-align:center;font:500 11px ui-monospace, Menlo, monospace;letter-spacing:.14em;color:#9fb4e8">WHAT THE PERSON NEXT TO YOU SEES</p>
+    <p class="t" style="${at(P3.l + P3.w / 2 - 140, 486, 280)}text-align:center;font:500 11px SamsungBody, sans-serif;letter-spacing:.14em;color:#9fb4e8">WHAT THE PERSON NEXT TO YOU SEES</p>
     <p class="foot" style="left:46px;top:510px">Tilt your phone to the side  •  Illustrative simulator view</p>`;
 }
 function pvUpdate() { // new simulator state from the phone: swap the mirrored screen + step text, keep the stage
@@ -262,7 +265,7 @@ function zoom() {
   return `<img src="${ZIMG(7)}" style="${at(0, 0, 960, 540)}filter:brightness(.55) saturate(.85)" alt="">
     <div style="${at(0, 0, 960, 540)}background:linear-gradient(90deg, rgba(9,10,16,.9) 0%, rgba(9,10,16,.2) 38%, rgba(9,10,16,.2) 62%, rgba(9,10,16,.9) 100%)"></div>
     ${head('Space Zoom · Live')}
-    ${txt(46, 84, 320, 34, '#fff', 'Get closer.<br>See more.', 'sb')}
+    ${txt(46, 84, 320, 34, '#fff', 'Get closer.<br>See more.', 'sb hd')}
     ${txt(48, 180, 300, 16, '#d7d8e5', 'Pinch on your phone to zoom. Drag the line to compare both cameras.')}
     <p class="t sb" style="${at(48, 270, 300)}font-size:12px;letter-spacing:.08em;color:#9fb4e8">ZOOM</p>
     <p id="zmBig" class="t sb" style="${at(46, 286, 300)}font-size:64px;line-height:1;color:#ffc93c">1×</p>
@@ -291,7 +294,7 @@ requestAnimationFrame(function zmLoop() { if (flow?.step === '06' && flow.featur
 function aiGuide() {
   const f = FEATURES[flow.feature], g = flow.guidance || f.a;
   return `${head(`${f.label} · AI guide`)}
-    ${txt(42, 82, 870, 36, '#fff', 'Make sense of the difference.', 'sb')}
+    ${txt(42, 82, 870, 36, '#fff', 'Make sense of the difference.', 'sb hd')}
     <img src="${F}icon-ai-tv.svg" style="${at(44, 160, 38, 38)}" alt="">
     ${txt(99, 162, 720, 25, '#d6d2ff', `Your ${f.label.toLowerCase()}, explained.`, 'sb')}
     <div class="abs" style="${at(42, 230, 570, 198)}background:#171b2d;border-radius:22px">
@@ -302,7 +305,7 @@ function aiGuide() {
 function privateOffer(sub) {
   return `${head('Offer · Private on phone')}
     <img src="${F}icon-lock-tv.svg" style="${at(46, 105, 30, 30)}" alt="">
-    ${txt(46, 160, 560, 49, '#fff', 'Your next Galaxy<br>starts with this one.', 'sb')}
+    ${txt(46, 160, 560, 49, '#fff', 'Your next Galaxy<br>starts with this one.', 'sb hd')}
     ${txt(48, 315, 510, 23, '#c8cbd9', sub)}
     ${photo(nw().img, 600, 78, 290, 375)}
     <p class="t" style="${at(46, 481, 860)}font-size:16px;color:#b9bdcf">Only you can see your answers and your personal offer.</p>`;
@@ -312,20 +315,20 @@ function reveal() {
     <img class="halo" src="${F}reward-outer.svg" style="${at(570, 90, 340, 340)}" alt="">
     <img src="${F}reward-inner.svg" style="${at(615, 135, 250, 250)}" alt="">
     <img src="${F}icon-ai-reward-tv.svg" style="${at(694, 214, 92, 92)}" alt="">
-    ${txt(48, 149, 575, 56, '#fff', 'Your Galaxy<br>moment is here.', 'sb')}
+    ${txt(48, 149, 575, 56, '#fff', 'Your Galaxy<br>moment is here.', 'sb hd')}
     ${txt(51, 317, 590, 23, '#d0d1e7', 'Discover your personal offer on your phone.')}
     <p class="foot">Your personal value stays on your phone.</p>`;
 }
 function offerReady() {
   return `${head('Private offer ready')}
-    ${txt(46, 147, 575, 58, '#fff', 'Made personal.<br>Kept private.', 'sb')}
+    ${txt(46, 147, 575, 58, '#fff', 'Made personal.<br>Kept private.', 'sb hd')}
     ${txt(49, 316, 570, 25, '#d0d1e7', 'Your Galaxy offer is on your phone.')}
     ${photo(nw().img, 620, 88, 270, 365)}
     <p class="foot">Save your offer, then speak to a store employee.</p>`;
 }
 function nextStep() {
   return `${head('Ready for the next step')}
-    ${txt(45, 134, 650, 54, '#fff', 'Your next step?<br>A store employee.', 'sb')}
+    ${txt(45, 134, 650, 54, '#fff', 'Your next step?<br>A store employee.', 'sb hd')}
     ${txt(49, 295, 650, 25, '#d0d1e7', '1  Save your personal offer<br>2  Show it on your phone<br>3  Confirm your trade-in in store')}
     <img src="${F}check-tv-big.svg" style="${at(756, 190, 105, 105)}" alt="">
     <p class="foot">Your personal code is visible only on your phone.</p>`;

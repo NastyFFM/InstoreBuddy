@@ -18,7 +18,7 @@ export const SCENE = (() => {
 const VF = { l: 0, t: 0, w: CAM_W, h: CAM_H }; // viewfinder = whole screen, UI floats on the picture (like the camera app)
 
 export const CAM_CSS = `
-.cam { position:relative; width:${CAM_W}px; height:${CAM_H}px; background:#000; color:#fff; overflow:hidden; font-family:Inter, system-ui, sans-serif; user-select:none; }
+.cam { position:relative; width:${CAM_W}px; height:${CAM_H}px; background:#000; color:#fff; overflow:hidden; font-family:SamsungBody, system-ui, sans-serif; user-select:none; }
 .cam * { box-sizing:border-box; }
 :where(.cam) button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; } /* :where = specificity of a bare element, so .cam-toggle / .cam-exit win */
 .cam-exit { position:absolute; left:12px; top:13px; height:30px; padding:0 12px; border-radius:15px; background:rgba(0,0,0,.42); font-size:12px; font-weight:600; z-index:3; }
@@ -53,7 +53,7 @@ export const CAM_CSS = `
 .cam-modes { position:absolute; left:0; right:0; top:654px; display:flex; justify-content:center; gap:20px; font-size:12px; font-weight:600; color:rgba(255,255,255,.65); letter-spacing:.02em; }
 .cam-modes b { color:#fff; }
 .cam-home { position:absolute; left:50%; bottom:9px; width:110px; height:4px; margin-left:-55px; border-radius:2px; background:rgba(255,255,255,.8); }
-.load { display:flex; flex-direction:column; align-items:center; gap:10px; padding:16px 22px; border-radius:16px; background:rgba(10,11,16,.82); color:#fff; font:600 13px Inter, system-ui, sans-serif; }
+.load { display:flex; flex-direction:column; align-items:center; gap:10px; padding:16px 22px; border-radius:16px; background:rgba(10,11,16,.82); color:#fff; font:600 13px SamsungBody, system-ui, sans-serif; }
 .load b { display:block; width:200px; height:6px; border-radius:3px; background:rgba(255,255,255,.2); overflow:hidden; }
 .load i { display:block; height:100%; width:0; border-radius:3px; background:#ffc93c; transition:width .15s; }
 .cam .load { position:absolute; left:50%; top:46%; transform:translate(-50%, -50%); z-index:5; }

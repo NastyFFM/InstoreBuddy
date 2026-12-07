@@ -26,7 +26,7 @@ console.assert(dimFor(0, false) === 0 && dimFor(40, false) === 1 && dimFor(-40, 
 
 export const PV_CSS = `
 .pv { position:relative; width:${PV_W}px; height:${PV_H}px; display:flex; flex-direction:column; background:#000; color:#fff; overflow:hidden;
-  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --acc:#3e91ff; --mut:#9aa0aa; user-select:none; }
+  font-family:SamsungBody,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --acc:#3e91ff; --mut:#9aa0aa; user-select:none; }
 .pv * { box-sizing:border-box; margin:0; padding:0; }
 :where(.pv) button { font:inherit; color:inherit; background:none; border:0; cursor:pointer; text-align:center; } /* the phone page sets text-align:left on all buttons */
 .pv .screen { position:relative; flex:1; overflow:hidden; background:#f4f4f7; color:#111; }
@@ -57,6 +57,7 @@ export const PV_CSS = `
 .pv .pad button { height:50px; border-radius:16px; background:#ffffff22; color:#fff; font-size:22px; }
 .pv .ov { position:absolute; inset:0; z-index:30; background:#0b0b0f; color:#fff; display:none; flex-direction:column; justify-content:center; padding:32px 28px; gap:18px; text-align:center; }
 .pv .ov.on { display:flex; }
+.pv .ov h1, .pv .card h4 { font-family:SamsungHead, SamsungBody, sans-serif; }
 .pv .ov h1 { font-size:28px; line-height:1.15; } .pv .ov p { color:var(--mut); font-size:16px; line-height:1.45; }
 .pv .btn { background:var(--acc); color:#fff; padding:15px 22px; border-radius:30px; font-size:17px; font-weight:600; }
 .pv .btn.ghost { background:#ffffff14; }
