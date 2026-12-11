@@ -38,5 +38,11 @@ const TOP_STORAGE = { flag: '1 TB', high: '512 GB', base: '256 GB', entry: '128 
 // "up to": the phone version with the most storage and no damage
 export const maxValue = (m) => value({ year: m.year, tier: m.tier }, { storage: TOP_STORAGE[m.tier] });
 
+const ALL_STORAGE = ['128 GB', '256 GB', '512 GB', '1 TB'];
+// storage versions this model can have, up to its top version
+export const storageOptions = (m) => ALL_STORAGE.slice(0, ALL_STORAGE.indexOf(TOP_STORAGE[m.tier]) + 1);
+// "up to" for a chosen storage size (no damage assumed); no size = the top version
+export const valueFor = (m, storage) => (storage ? value({ year: m.year, tier: m.tier }, { storage }) : maxValue(m));
+
 export const ELIGIBLE = VF_MODELS.filter(eligible);
 export const POPULAR = ['Galaxy S25 Ultra', 'Galaxy S24 Ultra', 'Galaxy S24', 'Galaxy S23'];

@@ -98,6 +98,11 @@
   @keyframes slide { from { transform:translateX(-110%); } to { transform:translateX(280%); } }
   .done { width:96px; height:96px; margin:44px auto 0; border-radius:50%; background:var(--red); display:grid; place-items:center; }
   .done svg { width:48px; height:48px; }
+  .path { margin-top:22px; padding:20px; border:1px solid var(--line); border-radius:8px; }
+  .path h2 { font-weight:700; font-size:22px; line-height:1.2; margin-top:12px; }
+  .path p { margin-top:10px; font-size:16px; }
+  .path .num { display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--red); color:#fff; font-weight:700; font-size:16px; }
+  .steps { margin:14px 0 18px 0; padding-left:20px; font-size:15px; } .steps li + li { margin-top:8px; }
   .card { margin-top:28px; padding:18px 20px; border:1px solid var(--line); border-radius:8px; text-align:left; }
   .card div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; } .card div + div { margin-top:14px; }
   .card span { font-size:16px; } .card b { font-weight:700; font-size:20px; text-align:right; }
@@ -141,7 +146,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
 <script type="module">
 import { sig, collect, androidName } from './detect.js';
 import { NEW, FEATURES, FEATURE_ORDER, find, zoomSpec } from './flow-data.js';
-import { ELIGIBLE, POPULAR, TRADEIN_URL, vfFind, normalize, eligible, maxValue } from './vodafone-data.js';
+import { ELIGIBLE, POPULAR, TRADEIN_URL, vfFind, normalize, eligible, maxValue, storageOptions, valueFor } from './vodafone-data.js';
 import { CAM_W, CAM_H, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
 import { PV_W, PV_H, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
 import { ZMAX, zoomHTML, zoomApply } from './zoomcam.js';
@@ -152,8 +157,8 @@ const F = '/assets/figma/';
 const V = '/assets/vodafone/';
 const EXPLORE = ['camera', 'display', 'battery', 'ai']; // comparisons shown on the phone (dots = this order)
 
-// ---- journey state: detect → tradein → (team | home → explore / feature screens)
-const st = { step: 'detect', cur: null, max: 0, cnt: 0, search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1, hlock: true, posture: null, pv: pvInitial() };
+// ---- journey state: detect → storage → tradein → (continue | home | home → explore / feature screens)
+const st = { step: 'detect', cur: null, storage: null, max: 0, cnt: 0, search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1, hlock: true, posture: null, pv: pvInitial() };
 // the Samsung feature screens (Horizontal Lock, Privacy Display, Space Zoom) are written for a paired TV; here there is none
 const send = () => false;
 const push = () => {};
@@ -180,7 +185,9 @@ function decide(raw) {
   if (/^SM-/i.test(n)) return { to: 'pick' }; // a Samsung we cannot name from its code
   return { to: 'redirect' }; // other Galaxy models (Fold, Flip, Tab …) and other manufacturers
 }
-function setPhone(m) { st.cur = { ...m, ...(find(m.name) || {}) }; st.max = maxValue(m); }
+function setPhone(m) { st.cur = { ...m, ...(find(m.name) || {}) }; st.storage = null; st.max = maxValue(m); }
+// ask for the storage size first; a phone with only one version skips the question
+const toStorage = () => { if (storageOptions(st.cur).length < 2) { st.max = valueFor(st.cur, null); go('tradein'); } else go('storage'); };
 async function detect() {
   const override = new URLSearchParams(location.search).get('model');
   const t0 = performance.now();
@@ -188,7 +195,7 @@ async function detect() {
   if (!override) { await collect(); name = androidName(); }
   const d = decide(name);
   await new Promise((r) => setTimeout(r, Math.max(0, 1400 - (performance.now() - t0)))); // let the recognition moment land
-  if (d.to === 'tradein') { setPhone(d.m); go('tradein'); }
+  if (d.to === 'tradein') { setPhone(d.m); toStorage(); }
   else if (d.to === 'pick') go('pick');
   else { go('redirect'); setTimeout(() => location.replace(TRADEIN_URL), 2200); }
 }
@@ -309,26 +316,35 @@ const SCREENS = {
     <a class="second" style="margin-top:28px" href="${TRADEIN_URL}">Mein Handy ist nicht dabei → Vodafone Trade-In</a></main>
     ${bottom('Meinen Trade-in-Wert anzeigen', 'use', '', '', !st.cur)}`);
   },
+  storage: () => shell(`<main class="in" style="padding-top:34px"><h1>Wie viel Speicher hat dein ${esc(curName())}?</h1>
+    <p class="sub">Der Speicher beeinflusst deinen Trade-in-Wert. Du findest ihn in den Einstellungen unter „Gerätewartung“ oder auf der Verpackung.</p>
+    ${storageOptions(st.cur).map((g) => `<button class="opt" data-act="storage" data-g="${esc(g)}"><span><b>${esc(g)}</b></span>${ARROW('#FE000C')}</button>`).join('')}
+    <button class="opt" data-act="storage" data-g=""><span><b>Ich weiß es nicht</b><small>Wir zeigen dir den Wert für den größten Speicher.</small></span>${ARROW('#FE000C')}</button></main>`),
   tradein: () => shell(`<section class="vhero"><div class="in"><span class="eyebrow">DEIN TRADE-IN-WERT</span>
       <h1>Für dein ${esc(curName())} erhältst du bis zu</h1>
       <div class="big" aria-label="bis zu ${eur(st.max)}"><span id="cnt">${nf(st.cnt)}</span><span class="eur">€</span></div>
-      <p class="fine">Maximalwert für die Version mit dem meisten Speicher und ohne Schäden. Den endgültigen Trade-in-Wert bestätigen wir nach einem kurzen Check deines Handys.</p>
-      <button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button></div></section>
+      <p class="fine">Maximalwert ${st.storage ? `für die Version mit ${esc(st.storage)} Speicher` : 'für die Version mit dem meisten Speicher'} und ohne Schäden. Den endgültigen Trade-in-Wert bestätigen wir nach einem kurzen Check deines Handys.</p>
+      <button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button>
+      ${storageOptions(st.cur).length > 1 ? '<br><button class="wlink" data-act="again">Speicher ändern</button>' : ''}</div></section>
     <main class="in" style="padding-top:34px"><h2 class="h" style="margin-bottom:18px">Wie möchtest du weitermachen?</h2>
-      <button class="btn" data-act="team">Sprich jetzt mit jemandem aus unserem Team, um deinen Trade-in zu starten.</button>
+      <button class="btn" data-act="team">Weiter mit Trade-in</button>
       <button class="btn dark" data-act="compare">Vergleiche dein ${esc(curName())} mit dem neuen ${esc(nw().name)}</button>
     </main>`),
-  team: () => shell(`<main class="in center" style="padding-top:12px"><div class="done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h1 style="margin-top:32px">Super. Starten wir<br>deinen Trade-in.</h1>
-    <p class="sub" style="margin-left:auto;margin-right:auto;max-width:32ch">Sag einer Person aus unserem Team Bescheid, dass du dein ${esc(curName())} eintauschen möchtest. Sie übernimmt ab hier.</p>
-    <div class="card"><div><span>Dein Handy</span><b>${esc(curName())}</b></div><div><span>Trade-in-Wert</span><b style="color:var(--red)">bis zu ${eur(st.max)}</b></div></div></main>
-    ${bottom('Zurück zu meinem Trade-in-Wert', 'back', '', '')}`),
+  team: () => shell(`<main class="in" style="padding-top:34px"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
+    <h1 style="margin-top:18px">Wie möchtest du<br>weitermachen?</h1>
+    <div class="path"><span class="num">1</span><h2>Später in Ruhe zu Hause</h2>
+      <p>Speichere diese Seite auf deinem Home-Bildschirm. So kannst du deinen Trade-in ganz entspannt zu Hause einrichten, wann immer du möchtest.</p>
+      <ol class="steps"><li><b>iPhone &amp; Safari:</b> Teilen-Symbol antippen, dann „Zum Home-Bildschirm“.</li><li><b>Android &amp; Chrome:</b> Menü ⋮ öffnen, dann „Zum Startbildschirm hinzufügen“.</li></ol>
+      <button class="btn dark" data-act="copy">Link kopieren</button></div>
+    <div class="path"><span class="num">2</span><h2>Jetzt direkt starten</h2>
+      <p>Du möchtest deinen Trade-in gleich erledigen? Sprich einfach mit unserem Team im Store. Wir helfen dir bei jedem Schritt.</p>
+      <div class="card" style="margin-top:16px"><div><span>Dein Handy</span><b>${esc(curName())}</b></div><div><span>Trade-in-Wert</span><b style="color:var(--red)">bis zu ${eur(st.max)}</b></div></div></div></main>`),
   home: () => shell(`<main class="in"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
     <h1 style="margin-top:18px">Vergleiche dein ${esc(curName())}<br>mit dem neuen Galaxy</h1>
     <div class="tease"><img src="${nw().img}" alt=""><div><small>DEIN TRADE-IN-WERT</small><b>bis zu ${eur(st.max)}</b><small style="margin-top:8px;font-weight:400;letter-spacing:0;font-size:15px">für dein neues ${esc(nw().name)}</small></div></div>
     <p class="h" style="margin-top:28px">Was möchtest du vergleichen?</p>
     <div>${FEATURE_ORDER.map((k) => `<button class="feat" data-act="feature" data-f="${k}"><img src="${FEATURES[k].icon || `${F}icon-${k}.svg`}" alt=""><span><b>${DE_F[k].label}</b><small>${DE_F[k].sub}</small></span>${ARROW('#FE000C')}</button>`).join('')}</div></main>
-    ${bottom('Mit unserem Team sprechen', 'team', 'Zurück zu meinem Trade-in-Wert', 'back')}`),
+    ${bottom('Weiter mit Trade-in', 'team', 'Zurück zu meinem Trade-in-Wert', 'back')}`),
   explore: () => {
     const f = DE_F[st.feature], n = nw(), c = st.cur || {}, cam = st.feature === 'camera';
     const [left, right] = compareVals(st.feature, c, n);
@@ -341,7 +357,7 @@ const SCREENS = {
       <p class="v" style="left:0">${esc(left)}</p><p class="v" style="right:0;color:var(--red)">${esc(right)}</p>
       <div class="dots">${EXPLORE.map((k) => `<button class="${k === st.feature ? 'on' : ''}" data-act="explore" data-f="${k}" aria-label="${esc(DE_F[k].label)}"><i></i></button>`).join('')}</div></div>
     <div class="irow"><b>${esc(f.a[0])}</b><small>${esc(f.a[1])}</small></div></main>
-    <div class="bottom"><div class="in"><button class="cta" data-act="team">Mit unserem Team sprechen</button>
+    <div class="bottom"><div class="in"><button class="cta" data-act="team">Weiter mit Trade-in</button>
       <button class="cta outline" data-act="all">Weitere Funktionen entdecken</button></div></div>`);
   },
   '06': () => st.feature === 'privacy' ? privacyScreen() : st.feature === 'hlock' ? hlockScreen() : zoomScreen(),
@@ -548,7 +564,10 @@ const DEMO_BAR = '<div class="demobar"><button data-act="closeDemo">✕&nbsp; De
 const ACT = {
   choose: () => { st.search = ''; go('pick'); },
   pick: (el) => { const m = vfFind(el.dataset.name); if (m) setPhone(m); render(); },
-  use: () => st.cur && go('tradein'),
+  use: () => st.cur && toStorage(),
+  storage: (el) => { st.storage = el.dataset.g || null; st.max = valueFor(st.cur, st.storage); go('tradein'); },
+  again: () => go('storage'),
+  copy: (el) => { const say = (t) => () => { el.textContent = t; }; (navigator.clipboard?.writeText(location.href.split('#')[0]) || Promise.reject()).then(say('Link kopiert ✓'), say('Kopieren nicht möglich')); },
   compare: () => go('home'), back: () => go('tradein'), all: () => go('home'),
   team: () => go('team'),
   closeDemo: () => { if (inPv()) pvClear(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); go('home'); },
