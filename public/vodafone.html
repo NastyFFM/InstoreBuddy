@@ -15,6 +15,7 @@
   * { box-sizing:border-box; margin:0; }
   html, body { background:#fff; color:var(--ink); font:400 18px/1.4 var(--font); -webkit-tap-highlight-color:transparent; }
   button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
+  a { color:inherit; } /* never the browser's blue link colour */
   img { display:block; }
   #app { min-height:100dvh; display:flex; flex-direction:column; background:#fff; }
   .in { width:100%; max-width:480px; margin:0 auto; padding:0 20px; }
@@ -109,6 +110,7 @@
   #pvroot .pv-exit, #pvroot .status, #pvroot .coach .row:has(.meter) { display:none !important; }
   #pvroot .scene { inset:12px 0 0 !important; }
   #pvroot .pv { --acc:#FE000C; } /* Vodafone red instead of Samsung blue */
+  #pvroot .pv .b.me { background:#FE000C; }
   #pvroot .pv .btn { border-radius:8px; }
   #zmroot .zm-cta b { font-size:20px; }
   /* quick zoom levels: flat black Vodafone buttons, the active one red */
