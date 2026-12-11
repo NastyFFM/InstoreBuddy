@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Vodafone × Samsung · Trade-In</title>
+<title>Vodafone × Samsung · Trade-in</title>
 <style>
   /* Vodafone × Samsung trade-in (/Vodafone). Built from the self-guided flow (/self): detect the phone → trade-in value
      → talk to the team or compare with the new Galaxy. Brand rules: white backgrounds only, Vodafone red #FE000C,
@@ -25,11 +25,11 @@
   header.vh .sep { width:1px; height:28px; background:var(--line); }
   header.vh .sm { height:12px; width:auto; filter:brightness(0); }
   /* footer: white, black wordmarks */
-  footer.vf { margin-top:56px; background:#fff; border-top:1px solid var(--line); padding:34px 0 calc(34px + env(safe-area-inset-bottom)); }
+  footer.vf { margin-top:56px; background:#000; color:#fff; padding:34px 0 calc(34px + env(safe-area-inset-bottom)); }
   footer.vf .logos { display:flex; align-items:center; justify-content:center; gap:22px; }
-  footer.vf .vf { height:40px; width:auto; filter:grayscale(1) contrast(100); } /* red → black, the speech mark stays white */
-  footer.vf .sep { width:1px; height:32px; background:var(--line); }
-  footer.vf .sm { height:14px; width:auto; filter:brightness(0); }
+  footer.vf .vf { height:40px; width:auto; filter:grayscale(1) contrast(100) invert(1); } /* red → white, the speech mark → black */
+  footer.vf .sep { width:1px; height:32px; background:#555; }
+  footer.vf .sm { height:14px; width:auto; } /* the Samsung wordmark is white already */
   footer.vf p { margin-top:22px; text-align:center; font-size:13px; line-height:1.5; }
   /* typography */
   h1 { font-weight:700; font-size:32px; line-height:1.12; }
@@ -101,6 +101,24 @@
   .card div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; } .card div + div { margin-top:14px; }
   .card span { font-size:16px; } .card b { font-weight:700; font-size:20px; text-align:right; }
   .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:var(--black); color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; z-index:20; }
+  /* feature demos: a sticky bar to leave, and only the UI the visitor needs */
+  .demobar { position:fixed; left:0; right:0; top:0; height:52px; z-index:40; background:var(--red); display:flex; }
+  .demobar button { flex:1; color:#fff; font-size:18px; text-align:center; }
+  #camroot .cam-exit, #camroot .cam-top, #camroot .cam-ctrl, #camroot .cam-modes, #camroot .cam-home, #camroot .cam-zoom, #camroot .cam-recal,
+  #zmroot .cam-exit, #zmroot .cam-top, #zmroot .cam-ctrl, #zmroot .cam-modes, #zmroot .cam-home, #zmroot .zm-hint,
+  #pvroot .pv-exit, #pvroot .status, #pvroot .coach .row:has(.meter) { display:none !important; }
+  #pvroot .scene { inset:12px 0 0 !important; }
+  #pvroot .pv { --acc:#FE000C; } /* Vodafone red instead of Samsung blue */
+  #pvroot .pv .btn { border-radius:8px; }
+  #zmroot .zm-cta b { font-size:20px; }
+  /* quick zoom levels: flat black Vodafone buttons, the active one red */
+  #zmroot .cam-zoom { gap:6px; }
+  #zmroot .cam-zoom button { width:46px; height:42px; padding:0; border-radius:8px; background:#0d0d0d; color:#fff; font:400 16px var(--font); text-align:center; }
+  #zmroot .cam-zoom button.sel { background:var(--red); color:#fff; }
+  /* Vodafone fonts inside the demos */
+  #camroot .cam, #pvroot .pv { font-family:var(--font); }
+  #pvroot .pv .ov h1, #pvroot .pv .card h4 { font-family:var(--font); font-weight:700; }
+  #pvroot .pv .btn { font-family:var(--font); font-weight:400; }
   @media (prefers-reduced-motion: reduce) { .status .logo, .status .bar i { animation:none; } }
 </style>
 <script type="module">
@@ -109,7 +127,7 @@ import { PV_W, PV_H, PV_CSS } from './privacy.js';
 import { ZOOM_CSS } from './zoomcam.js';
 document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
   body.camera, body.camera #app { background:#000; }
-  .camwrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; z-index:30; }
+  .camwrap { position:fixed; inset:52px 0 0 0; display:flex; align-items:center; justify-content:center; background:#000; z-index:30; }
   #camroot { width:${CAM_W}px; height:${CAM_H}px; flex:none; transform-origin:50% 50%; }
   #pvroot { width:${PV_W}px; height:${PV_H}px; flex:none; transform-origin:50% 50%; }
   ${PV_CSS}${ZOOM_CSS}</style>`);
@@ -120,7 +138,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
 
 <script type="module">
 import { sig, collect, androidName } from './detect.js';
-import { NEW, FEATURES, FEATURE_ORDER, find, fmt, zoomSpec } from './flow-data.js';
+import { NEW, FEATURES, FEATURE_ORDER, find, zoomSpec } from './flow-data.js';
 import { ELIGIBLE, POPULAR, TRADEIN_URL, vfFind, normalize, eligible, maxValue } from './vodafone-data.js';
 import { CAM_W, CAM_H, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
 import { PV_W, PV_H, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
@@ -145,7 +163,9 @@ function go(step) {
 }
 const nw = () => NEW[st.newKey];
 const curName = () => st.cur?.name || 'phone';
-const nf = (n) => n.toLocaleString('en-GB');
+const nf = (n) => n.toLocaleString('de-DE');
+const eur = (n) => `${nf(n)} €`;
+const BAR = 52; // height of the sticky "Demo schließen" bar
 
 // ---- detection: eligible Galaxy S / A → trade-in value, everything else → Vodafone trade-in site
 // ?model=Galaxy S24 Ultra overrides the detection (for testing on a laptop)
@@ -219,15 +239,15 @@ async function recalibrate() {
   st.posture = inCam() ? 'upright' : 'pointer'; // recalibrated for the posture of the current feature
   send({ t: 'btn', name: 'recenter' });
   if (navigator.vibrate) navigator.vibrate(30);
-  toast('Recalibrated – point your phone at the TV.');
+  toast('Neu kalibriert.');
   push(); render();
-  setTimeout(() => { if (!lastOrient) toast('No motion data – check motion access or switch to touch.'); }, 1500);
+  setTimeout(() => { if (!lastOrient) toast('Keine Bewegungsdaten – prüfe die Bewegungssensoren oder nutze die Touch-Steuerung.'); }, 1500);
 }
 // motion stopped arriving while the phone should be a remote → say so once (recalibrate fixes it)
 let stallWarned = false;
 setInterval(() => {
   if (st.step !== '06' || st.motion !== 'motion' || !gyroOn || !lastOrient || stallWarned) return;
-  if (performance.now() - lastOrient > 2500) { stallWarned = true; toast(inCam() ? 'Motion data stopped – tap “Recalibrate”.' : 'Motion data stopped – tap the circle to recalibrate.'); }
+  if (performance.now() - lastOrient > 2500) { stallWarned = true; toast('Bewegungsdaten unterbrochen – bitte die Demo neu starten.'); }
 }, 1000);
 
 async function allowMotion() {
@@ -235,73 +255,96 @@ async function allowMotion() {
   st.posture = st.feature === 'hlock' ? 'upright' : 'pointer';
   if (st.feature !== 'hlock') setTimeout(() => { send({ t: 'btn', name: 'recenter' }); }, 300); // "I'm ready" = this is the centre
   go('06');
-  setTimeout(() => { if (!lastOrient) { st.motion = 'touch'; toast(answer === 'granted' ? 'No motion data – using touch controls.' : 'Motion access denied – using touch controls.'); push(); render(); } }, 1500);
+  setTimeout(() => { if (!lastOrient) { st.motion = 'touch'; toast(answer === 'granted' ? 'Keine Bewegungsdaten – Touch-Steuerung aktiv.' : 'Zugriff auf Bewegungssensoren abgelehnt – Touch-Steuerung aktiv.'); push(); render(); } }, 1500);
 }
 
 
-// ---- screens
-const header = () => `<header class="vh"><div class="in"><img class="vf" src="${V}vodafone-wordmark.png" alt="Vodafone"><span class="sep"></span><img class="sm" src="/assets/Samsung_wordmark.svg" alt="Samsung"></div></header>`;
-const footer = () => `<footer class="vf"><div class="in"><div class="logos"><img class="vf" src="${V}vodafone-wordmark.png" alt="Vodafone"><span class="sep"></span><img class="sm" src="/assets/Samsung_wordmark.svg" alt="Samsung"></div>
-  <p>Illustrative trade-in values. The final value is confirmed after a check of your phone.</p></div></footer>`;
+// ---- screens (all texts German)
+const DE_F = { // German copy for the feature menu and the four comparisons (flow-data.js is English and shared)
+  hlock: { label: 'Horizontal Lock', sub: 'Der Horizont bleibt gerade' },
+  privacy: { label: 'Privacy Display', sub: 'Schutz vor Blicken von der Seite' },
+  zoom: { label: 'Space Zoom', sub: 'Näher ran als je zuvor' },
+  camera: { label: 'Kamera', sub: 'Jedes Detail näher heranholen', title: 'Näher an den Details.', leftLabel: 'Hauptkamera',
+    a: ['Mehr Pixel können mehr Details festhalten.', 'Die Bildqualität hängt auch von Objektiv, Sensor, Bildverarbeitung und Licht ab. Entdecke den ganzen Vergleich.'] },
+  display: { label: 'Display', sub: 'Den Unterschied sehen', title: 'Sieh den Unterschied.', leftLabel: 'Display',
+    a: ['Flüssigere Bewegungen bei jedem Wisch.', 'Eine höhere Bildwiederholrate lässt Scrollen und Animationen flüssiger wirken. Das Gefühl hängt auch von Inhalt und Einstellungen ab.'] },
+  battery: { label: 'Akku', sub: 'Mehr aus deinem Tag machen', title: 'Mehr aus deinem Tag.', leftLabel: 'Akku',
+    a: ['Mehr Reserve für einen vollen Tag.', 'Die Akkulaufzeit hängt von Apps, Displayhelligkeit und Netz ab. Ein größerer Akku bietet mehr Spielraum.'] },
+  ai: { label: 'Galaxy AI', sub: 'Alltägliche Möglichkeiten entdecken', title: 'Alltägliche Möglichkeiten.', leftLabel: 'Galaxy AI',
+    a: ['Hilfe bei alltäglichen Aufgaben.', 'Galaxy AI kann Anrufe übersetzen, Inhalte auf dem Bildschirm suchen und Fotos bearbeiten. Die Verfügbarkeit hängt von Funktion und Region ab.'] },
+};
+const dec = (n) => n.toLocaleString('de-DE'); // 6.9 → "6,9", 5000 → "5.000"
+function compareVals(k, c, n) { // [your phone, new phone]
+  if (k === 'camera') return [c.mp ? `${c.mp} MP` : '–', `${n.mp} MP`];
+  if (k === 'display') return [[c.inch && `${dec(c.inch)}″`, c.hz && `${c.hz} Hz`].filter(Boolean).join(' · ') || '–', `${dec(n.inch)}″ · ${n.hz} Hz`];
+  if (k === 'battery') return [c.mah ? `${dec(c.mah)} mAh` : '–', `${dec(n.mah)} mAh`];
+  return ['–', 'Integriert'];
+}
+const VF_LOGO = `${V}vodafone-wordmark.png`;
+const header = () => `<header class="vh"><div class="in"><img class="vf" src="${VF_LOGO}" alt="Vodafone"><span class="sep"></span><img class="sm" src="/assets/Samsung_wordmark.svg" alt="Samsung"></div></header>`;
+const footer = () => `<footer class="vf"><div class="in"><div class="logos"><img class="vf" src="${VF_LOGO}" alt="Vodafone"><span class="sep"></span><img class="sm" src="/assets/Samsung_wordmark.svg" alt="Samsung"></div>
+  <p>Beispielhafte Trade-in-Werte. Der endgültige Wert wird nach einer Prüfung deines Handys bestätigt.</p></div></footer>`;
 const ARROW = (c = 'currentColor') => `<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`;
+const BACK_ICON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const bottom = (cta, act, second, act2, disabled) => `<div class="bottom"><div class="in"><button class="cta" data-act="${act}" ${disabled ? 'disabled' : ''}>${esc(cta)}</button>${
   second ? `<button class="second" data-act="${act2}">${esc(second)}</button>` : ''}</div></div>`;
 const shell = (body) => `${header()}${body}${footer()}`;
 
 const SCREENS = {
-  detect: () => shell(`<main class="in status"><img class="logo" src="${V}vodafone-icon.svg" alt=""><h1>Recognising<br>your phone …</h1><p class="sub">Just a moment.</p><div class="bar"><i></i></div></main>`),
-  redirect: () => shell(`<main class="in status"><img class="logo" src="${V}vodafone-icon.svg" alt=""><h1>One moment …</h1>
-    <p class="sub" style="max-width:30ch">We’re taking you to Vodafone Trade-In for your phone.</p><div class="bar"><i></i></div>
-    <a class="wlink" href="${TRADEIN_URL}">Continue now</a></main>`),
+  detect: () => shell(`<main class="in status"><img class="logo" src="${V}vodafone-icon.svg" alt=""><h1>Wir erkennen<br>dein Handy …</h1><p class="sub">Einen Moment bitte.</p><div class="bar"><i></i></div></main>`),
+  redirect: () => shell(`<main class="in status"><img class="logo" src="${V}vodafone-icon.svg" alt=""><h1>Einen Moment …</h1>
+    <p class="sub" style="max-width:30ch">Wir leiten dich zu Vodafone Trade-In für dein Handy weiter.</p><div class="bar"><i></i></div>
+    <a class="wlink" href="${TRADEIN_URL}">Jetzt weiter</a></main>`),
   pick: () => {
     const q = st.search.trim().toLowerCase();
     const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : POPULAR.map(vfFind)).slice(0, 4);
-    return shell(`<main class="in" style="padding-top:34px"><h1>Which phone<br>do you have?</h1><p class="sub">We couldn’t recognise it automatically. Search your Galaxy S or Galaxy A model.</p>
+    return shell(`<main class="in" style="padding-top:34px"><h1>Welches Handy<br>hast du?</h1><p class="sub">Wir konnten es nicht automatisch erkennen. Suche nach deinem Galaxy S- oder Galaxy A-Modell.</p>
     <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FE000C" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" value="${esc(st.search)}" placeholder="Galaxy S24" autocomplete="off"></label>
-    ${list.map((m) => `<button class="opt ${st.cur?.name === m.name ? 'sel' : ''}" data-act="pick" data-name="${esc(m.name)}"><span><b>${esc('Samsung ' + m.name)}</b><small>${m.series}-Series · ${m.year}</small></span>${st.cur?.name === m.name ? '<span class="ok"></span>' : ''}</button>`).join('')
-      || '<p class="muted" style="margin-top:18px">No match in the Galaxy S and A series.</p>'}
-    <p class="label">FREQUENTLY CHOSEN</p>
+    ${list.map((m) => `<button class="opt ${st.cur?.name === m.name ? 'sel' : ''}" data-act="pick" data-name="${esc(m.name)}"><span><b>${esc('Samsung ' + m.name)}</b><small>${m.series}-Serie · ${m.year}</small></span>${st.cur?.name === m.name ? '<span class="ok"></span>' : ''}</button>`).join('')
+      || '<p style="margin-top:18px">Kein Treffer in der Galaxy S- und A-Serie.</p>'}
+    <p class="label">HÄUFIG GEWÄHLT</p>
     <div class="chips">${POPULAR.map((n) => `<button class="chip" data-act="pick" data-name="${n}">${n.replace('Galaxy ', '')}</button>`).join('')}</div>
-    <a class="second" style="margin-top:28px" href="${TRADEIN_URL}">My phone isn’t listed → Vodafone Trade-In</a></main>
-    ${bottom('Show my trade-in value', 'use', '', '', !st.cur)}`);
+    <a class="second" style="margin-top:28px" href="${TRADEIN_URL}">Mein Handy ist nicht dabei → Vodafone Trade-In</a></main>
+    ${bottom('Meinen Trade-in-Wert anzeigen', 'use', '', '', !st.cur)}`);
   },
-  tradein: () => shell(`<section class="vhero"><div class="in"><span class="eyebrow">YOUR TRADE-IN VALUE</span>
-      <h1>Your ${esc(curName())}<br>is worth up to</h1>
-      <div class="big" aria-label="up to ${fmt(st.max)}"><span class="eur">€</span><span id="cnt">${nf(st.cnt)}</span></div>
-      <p class="fine">The maximum value, based on the version with the most storage and no damage. Your final trade-in value is confirmed after a quick check of your phone.</p>
-      <button class="wlink" data-act="choose">Not your phone? Choose another model</button></div></section>
-    <main class="in" style="padding-top:34px"><h2 class="h" style="margin-bottom:18px">What would you like to do next?</h2>
-      <button class="btn" data-act="team">Talk to someone from our team to start your Trade In process now.</button>
-      <button class="btn dark" data-act="compare">Compare your ${esc(curName())} with the new ${esc(nw().name)}</button>
+  tradein: () => shell(`<section class="vhero"><div class="in"><span class="eyebrow">DEIN TRADE-IN-WERT</span>
+      <h1>Für dein ${esc(curName())} erhältst du bis zu</h1>
+      <div class="big" aria-label="bis zu ${eur(st.max)}"><span id="cnt">${nf(st.cnt)}</span><span class="eur">€</span></div>
+      <p class="fine">Maximalwert für die Version mit dem meisten Speicher und ohne Schäden. Den endgültigen Trade-in-Wert bestätigen wir nach einem kurzen Check deines Handys.</p>
+      <button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button></div></section>
+    <main class="in" style="padding-top:34px"><h2 class="h" style="margin-bottom:18px">Wie möchtest du weitermachen?</h2>
+      <button class="btn" data-act="team">Sprich jetzt mit jemandem aus unserem Team, um deinen Trade-in zu starten.</button>
+      <button class="btn dark" data-act="compare">Vergleiche dein ${esc(curName())} mit dem neuen ${esc(nw().name)}</button>
     </main>`),
   team: () => shell(`<main class="in center" style="padding-top:12px"><div class="done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h1 style="margin-top:32px">Great. Let’s start<br>your Trade In.</h1>
-    <p class="sub" style="margin-left:auto;margin-right:auto;max-width:32ch">Let a member of our team know you’d like to trade in your ${esc(curName())}. They’ll take it from here.</p>
-    <div class="card"><div><span>Your phone</span><b>${esc(curName())}</b></div><div><span>Trade-in value</span><b style="color:var(--red)">up to ${fmt(st.max)}</b></div></div></main>
-    ${bottom('Back to my trade-in value', 'back', '', '')}`),
-  home: () => shell(`<main class="in"><button class="back" data-act="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Your trade-in value</button>
-    <h1 style="margin-top:18px">Compare your ${esc(curName())}<br>with the new Galaxy</h1>
-    <div class="tease"><img src="${nw().img}" alt=""><div><small>YOUR TRADE-IN VALUE</small><b>up to ${fmt(st.max)}</b><small style="margin-top:8px;font-weight:400;letter-spacing:0;font-size:15px">towards your new ${esc(nw().name)}</small></div></div>
-    <p class="h" style="margin-top:28px">Choose what to compare</p>
-    <div>${FEATURE_ORDER.map((k) => `<button class="feat" data-act="feature" data-f="${k}"><img src="${FEATURES[k].icon || `${F}icon-${k}.svg`}" alt=""><span><b>${FEATURES[k].label}</b><small>${FEATURES[k].sub}</small></span>${ARROW('#FE000C')}</button>`).join('')}</div></main>
-    ${bottom('Talk to someone from our team', 'team', 'Back to my trade-in value', 'back')}`),
+    <h1 style="margin-top:32px">Super. Starten wir<br>deinen Trade-in.</h1>
+    <p class="sub" style="margin-left:auto;margin-right:auto;max-width:32ch">Sag einer Person aus unserem Team Bescheid, dass du dein ${esc(curName())} eintauschen möchtest. Sie übernimmt ab hier.</p>
+    <div class="card"><div><span>Dein Handy</span><b>${esc(curName())}</b></div><div><span>Trade-in-Wert</span><b style="color:var(--red)">bis zu ${eur(st.max)}</b></div></div></main>
+    ${bottom('Zurück zu meinem Trade-in-Wert', 'back', '', '')}`),
+  home: () => shell(`<main class="in"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
+    <h1 style="margin-top:18px">Vergleiche dein ${esc(curName())}<br>mit dem neuen Galaxy</h1>
+    <div class="tease"><img src="${nw().img}" alt=""><div><small>DEIN TRADE-IN-WERT</small><b>bis zu ${eur(st.max)}</b><small style="margin-top:8px;font-weight:400;letter-spacing:0;font-size:15px">für dein neues ${esc(nw().name)}</small></div></div>
+    <p class="h" style="margin-top:28px">Was möchtest du vergleichen?</p>
+    <div>${FEATURE_ORDER.map((k) => `<button class="feat" data-act="feature" data-f="${k}"><img src="${FEATURES[k].icon || `${F}icon-${k}.svg`}" alt=""><span><b>${DE_F[k].label}</b><small>${DE_F[k].sub}</small></span>${ARROW('#FE000C')}</button>`).join('')}</div></main>
+    ${bottom('Mit unserem Team sprechen', 'team', 'Zurück zu meinem Trade-in-Wert', 'back')}`),
   explore: () => {
-    const f = FEATURES[st.feature], n = nw(), c = st.cur || {}, cam = st.feature === 'camera';
-    const right = f.right ? f.right(n) : `${n.mp} MP`;
-    return shell(`<main class="in"><button class="back" data-act="all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All comparisons</button>
+    const f = DE_F[st.feature], n = nw(), c = st.cur || {}, cam = st.feature === 'camera';
+    const [left, right] = compareVals(st.feature, c, n);
+    return shell(`<main class="in"><button class="back" data-act="all">${BACK_ICON}Alle Vergleiche</button>
     <h1 style="margin-top:18px">${esc(f.title)}</h1>
     <div class="cmp" id="cmp"><span class="tag">${esc(f.leftLabel)}</span>
       <div class="ph" style="left:max(4px, calc(25% - 70px))">${c.img ? `<img src="${c.img}" alt="">` : '<div class="sil"></div>'}</div>
       <div class="ph" style="right:max(4px, calc(25% - 70px))"><img src="${n.img}" alt=""></div>
       <p class="nm" style="left:0">${esc(curName())}</p><p class="nm" style="right:0">${esc(n.name)}</p>
-      <p class="v" style="left:0">${esc(f.left(c))}</p><p class="v" style="right:0;color:var(--red)">${esc(right)}</p>
-      <div class="dots">${EXPLORE.map((k) => `<button class="${k === st.feature ? 'on' : ''}" data-act="explore" data-f="${k}" aria-label="${esc(FEATURES[k].label)}"><i></i></button>`).join('')}</div></div>
+      <p class="v" style="left:0">${esc(left)}</p><p class="v" style="right:0;color:var(--red)">${esc(right)}</p>
+      <div class="dots">${EXPLORE.map((k) => `<button class="${k === st.feature ? 'on' : ''}" data-act="explore" data-f="${k}" aria-label="${esc(DE_F[k].label)}"><i></i></button>`).join('')}</div></div>
     <div class="irow"><b>${esc(f.a[0])}</b><small>${esc(f.a[1])}</small></div></main>
-    <div class="bottom"><div class="in"><button class="cta" data-act="team">Talk to someone from our team</button>
-      <button class="cta outline" data-act="all">Explore more features</button></div></div>`);
+    <div class="bottom"><div class="in"><button class="cta" data-act="team">Mit unserem Team sprechen</button>
+      <button class="cta outline" data-act="all">Weitere Funktionen entdecken</button></div></div>`);
   },
   '06': () => st.feature === 'privacy' ? privacyScreen() : st.feature === 'hlock' ? hlockScreen() : zoomScreen(),
 };
+
 
 // ---- Horizontal Lock: full-screen camera UI, identical to the virtual phone on the TV (lock on first, then off)
 const hl = { tilt: 0, target: 0, sent: null, sentAt: 0, drag: null };
@@ -310,7 +353,7 @@ const inCam = () => st.step === '06' && st.feature === 'hlock';
 const pv = { raw: { g: 0, b: 0 }, zero: { g: 0, b: 0 }, angle: 0, slider: 0, sent: null, sentAt: 0, timers: [] };
 const inPv = () => st.step === '06' && st.feature === 'privacy';
 function privacyScreen() {
-  const s = Math.min(innerWidth / PV_W, innerHeight / PV_H);
+  const s = Math.min(innerWidth / PV_W, (innerHeight - BAR) / PV_H);
   return `<div class="camwrap"><div id="pvroot" style="transform:scale(${s})">${pvHTML(st.pv)}</div></div>`;
 }
 const pushPv = () => send({ t: 'ui', pv: st.pv });
@@ -378,7 +421,7 @@ function wirePv() {
 }
 
 function hlockScreen() {
-  const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
+  const s = Math.min(innerWidth / CAM_W, (innerHeight - BAR) / CAM_H);
   return `<div class="camwrap"><div id="camroot" style="transform:scale(${s})">${camHTML(st.hlock)}</div></div>`;
 }
 requestAnimationFrame(function camLoop(now) {
@@ -418,7 +461,7 @@ const inZm = () => st.step === '06' && st.feature === 'zoom';
 const curSpec = () => zoomSpec(st.cur);
 const clampZ = (z) => Math.max(1, Math.min(ZMAX, z));
 function zoomScreen() {
-  const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
+  const s = Math.min(innerWidth / CAM_W, (innerHeight - BAR) / CAM_H);
   return `<div class="camwrap"><div id="zmroot" style="width:${CAM_W}px;height:${CAM_H}px;flex:none;transform:scale(${s})">${zoomHTML(esc(curName()), curSpec())}</div></div>`;
 }
 requestAnimationFrame(function zmLoop(now) {
@@ -482,7 +525,7 @@ function startCount() {
 
 function render() {
   document.body.classList.toggle('camera', inCam() || inPv() || inZm());
-  $('#app').innerHTML = SCREENS[st.step]();
+  $('#app').innerHTML = SCREENS[st.step]() + (st.step === '06' ? DEMO_BAR : '');
   if (st.step === 'pick') {
     const q = $('#q');
     q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
@@ -497,6 +540,7 @@ function render() {
 }
 
 const home = () => 'home';
+const DEMO_BAR = '<div class="demobar"><button data-act="closeDemo">✕&nbsp; Demo schließen</button></div>';
 
 // ---- actions (one delegate for every screen)
 const ACT = {
@@ -505,6 +549,7 @@ const ACT = {
   use: () => st.cur && go('tradein'),
   compare: () => go('home'), back: () => go('tradein'), all: () => go('home'),
   team: () => go('team'),
+  closeDemo: () => { if (inPv()) pvClear(); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); go('home'); },
   explore: (el) => { st.feature = el.dataset.f; render(); },
   // Samsung feature experiences run full screen on the phone; the four comparisons are shown as cards
   feature: (el) => {
@@ -524,6 +569,46 @@ document.addEventListener('click', (e) => {
   if (performance.now() - stepAt < 400) return; // tap guard against double taps after a screen change
   ACT[el.dataset.act](el);
 });
+
+// ---- the demo UIs (camui.js, zoomcam.js, privacy.js) are shared with the TV and written in English: translate what they render
+const DE = new Map(Object.entries({
+  'ON': 'AN', 'OFF': 'AUS', 'Tap to turn Horizontal Lock off': 'Tippen, um Horizontal Lock auszuschalten', 'Tap to turn Horizontal Lock on': 'Tippen, um Horizontal Lock einzuschalten',
+  'Pinch to zoom': 'Zum Zoomen spreizen', 'Get closer to the moon': 'Hol den Mond näher heran',
+  'Who’s reading along?': 'Wer liest mit?', 'Start test': 'Test starten',
+  'On the train, in a café, in a meeting: the person next to you can see your screen. Try how Privacy Display protects your content from side glances.': 'In der Bahn, im Café, im Meeting: Die Person neben dir kann deinen Bildschirm sehen. Probiere aus, wie Privacy Display deine Inhalte vor seitlichen Blicken schützt.',
+  'Calibration': 'Kalibrierung', 'Hold still …': 'Halte still …', 'Hold your phone the way you normally read and look straight at the screen.': 'Halte dein Handy so, wie du es normalerweise zum Lesen hältst, und schaue direkt auf den Bildschirm.',
+  'You decide what stays private.': 'Du entscheidest, was privat bleibt.', 'Full screen, notifications only or selected apps: Privacy Display protects exactly what nobody else should see.': 'Ganzer Bildschirm, nur Benachrichtigungen oder ausgewählte Apps: Privacy Display schützt genau das, was niemand sonst sehen soll.',
+  'Try again': 'Erneut versuchen', 'Recalibrate': 'Neu kalibrieren', 'Back to features': 'Zurück zur Auswahl',
+  'No motion data – allow “Motion sensors” for this site (icon left of the address), or use the slider.': 'Keine Bewegungsdaten – erlaube „Bewegungssensoren“ für diese Seite (Symbol links neben der Adresse) oder nutze den Regler.',
+  '1 / 4 · No protection': '1 / 4 · Kein Schutz', 'Tilt your phone to the side. Everything stays readable – that’s what the person next to you sees today.': 'Neige dein Handy zur Seite. Alles bleibt lesbar – das sieht die Person neben dir heute.',
+  '2 / 4 · Full screen': '2 / 4 · Ganzer Bildschirm', 'Privacy Display is on. Tilt again: from the side the whole screen goes dark, from the front everything stays clear.': 'Privacy Display ist an. Neige es erneut: Von der Seite wird der ganze Bildschirm dunkel, von vorn bleibt alles klar.',
+  '3 / 4 · Notifications only': '3 / 4 · Nur Benachrichtigungen', 'Your feed stays visible to everyone. Only the private pop-up disappears when viewed from the side.': 'Dein Feed bleibt für alle sichtbar. Nur das private Pop-up verschwindet bei seitlichem Blick.',
+  '4 / 4 · Selected apps': '4 / 4 · Ausgewählte Apps', 'In your banking app the protection turns on automatically – including PIN entry.': 'In deiner Banking-App schaltet sich der Schutz automatisch ein – auch bei der PIN-Eingabe.',
+  'Maximum': 'Maximal', 'Back': 'Zurück', 'Next': 'Weiter', 'Finish': 'Fertig', 'Simulate viewing angle': 'Blickwinkel simulieren',
+  'Do you have the code for the apartment?': 'Hast du den Code für die Wohnung?', 'Sure: 4711 🔑 Wi-Fi is “Sunflower22”': 'Klar: 4711 🔑 WLAN ist „Sunflower22“',
+  'Thanks! And how was the doctor’s appointment?': 'Danke! Und wie war der Arzttermin?', 'Results come Tuesday. Please don’t tell anyone yet 🙈': 'Ergebnisse kommen Dienstag. Sag bitte noch niemandem was 🙈', 'Promise ❤️': 'Versprochen ❤️',
+  'Discover': 'Entdecken', '10 weekend trips by train': '10 Wochenendtrips mit der Bahn', 'Travel · 4 min read': 'Reisen · 4 Min. Lesezeit', 'The perfect breakfast': 'Das perfekte Frühstück', 'Food · 2 min read': 'Essen · 2 Min. Lesezeit',
+  'Playlist of the week': 'Playlist der Woche', 'Music · 30 songs': 'Musik · 30 Songs',
+  'My Bank': 'Meine Bank', 'Your verification code: 482 190. Don’t share it with anyone.': 'Dein Bestätigungscode: 482 190. Gib ihn an niemanden weiter.',
+  'Checking account': 'Girokonto', '€12,483.90': '12.483,90 €', 'Enter PIN': 'PIN eingeben',
+}));
+const DE_RE = [[/^Loading video … (\d+) %$/, 'Video wird geladen … $1 %'], [/^YOUR (.+)$/, 'DEIN $1'], [/^up to (\d+)×$/, 'bis zu $1×']];
+function deText(t) {
+  const k = t.trim();
+  if (!k) return t;
+  let r = DE.get(k);
+  if (r === undefined) for (const [re, to] of DE_RE) if (re.test(k)) { r = k.replace(re, to); break; }
+  return r === undefined ? t : t.replace(k, r);
+}
+function deNode(n) {
+  if (n.nodeType === 3) { const t = deText(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; return; }
+  if (n.nodeType !== 1) return;
+  const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT);
+  for (let t = w.nextNode(); t; t = w.nextNode()) { const v = deText(t.nodeValue); if (v !== t.nodeValue) t.nodeValue = v; }
+  for (const e of [n, ...n.querySelectorAll('[aria-label]')]) { const a = e.getAttribute?.('aria-label'); if (a && DE.has(a)) e.setAttribute('aria-label', DE.get(a)); }
+}
+new MutationObserver((ms) => { for (const m of ms) { if (m.type === 'characterData') deNode(m.target); else m.addedNodes.forEach(deNode); } })
+  .observe($('#app'), { childList: true, subtree: true, characterData: true });
 
 render();
 detect();
