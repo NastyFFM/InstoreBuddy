@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vodafone × Samsung · Trade-In</title>
+<style>
+  /* Vodafone × Samsung trade-in (/Vodafone). Built from the self-guided flow (/self): detect the phone → trade-in value
+     → talk to the team or compare with the new Galaxy. Brand rules: white backgrounds only, Vodafone red #FE000C,
+     black text, flat rectangular buttons (red = primary, black = secondary), Vodafone fonts. */
+  @font-face { font-family:Vodafone; src:url(/fonts/Vodafone-Light.ttf) format('truetype'); font-weight:300; font-display:swap; }
+  @font-face { font-family:Vodafone; src:url(/fonts/Vodafone-Regular.ttf) format('truetype'); font-weight:400; font-display:swap; }
+  @font-face { font-family:Vodafone; src:url(/fonts/Vodafone-Bold.ttf) format('truetype'); font-weight:700; font-display:swap; }
+  :root { --red:#FE000C; --black:#0d0d0d; --ink:#000; --line:#d9d9d9; --font:Vodafone,"Helvetica Neue",Helvetica,Arial,sans-serif; }
+  * { box-sizing:border-box; margin:0; }
+  html, body { background:#fff; color:var(--ink); font:400 18px/1.4 var(--font); -webkit-tap-highlight-color:transparent; }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; text-align:left; }
+  img { display:block; }
+  #app { min-height:100dvh; display:flex; flex-direction:column; background:#fff; }
+  .in { width:100%; max-width:480px; margin:0 auto; padding:0 20px; }
+  /* header: Vodafone + Samsung */
+  header.vh { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); }
+  header.vh .in { display:flex; align-items:center; gap:16px; height:64px; }
+  header.vh .vf { height:34px; width:auto; }
+  header.vh .sep { width:1px; height:28px; background:var(--line); }
+  header.vh .sm { height:12px; width:auto; filter:brightness(0); }
+  /* footer: white, black wordmarks */
+  footer.vf { margin-top:56px; background:#fff; border-top:1px solid var(--line); padding:34px 0 calc(34px + env(safe-area-inset-bottom)); }
+  footer.vf .logos { display:flex; align-items:center; justify-content:center; gap:22px; }
+  footer.vf .vf { height:40px; width:auto; filter:grayscale(1) contrast(100); } /* red → black, the speech mark stays white */
+  footer.vf .sep { width:1px; height:32px; background:var(--line); }
+  footer.vf .sm { height:14px; width:auto; filter:brightness(0); }
+  footer.vf p { margin-top:22px; text-align:center; font-size:13px; line-height:1.5; }
+  /* typography */
+  h1 { font-weight:700; font-size:32px; line-height:1.12; }
+  .h { font-weight:700; font-size:24px; line-height:1.2; }
+  .sub { margin-top:12px; }
+  .eyebrow { display:inline-block; font-weight:700; font-size:13px; letter-spacing:.1em; color:var(--red); }
+  /* the trade-in value */
+  .vhero { background:#fff; }
+  .vhero .in { padding-top:38px; }
+  .vhero h1 { margin-top:12px; }
+  .big { display:flex; align-items:baseline; gap:6px; margin-top:18px; font-weight:700; font-size:clamp(72px, 24vw, 128px); line-height:.95; letter-spacing:-.03em;
+    font-variant-numeric:tabular-nums; color:var(--red); }
+  .big .eur { font-size:.62em; letter-spacing:0; }
+  .vhero .fine { margin-top:20px; font-size:16px; line-height:1.5; max-width:36ch; }
+  .wlink { display:inline-block; margin-top:18px; font-weight:400; font-size:16px; color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
+  /* buttons: flat rectangles, red = primary, black = secondary */
+  .btn, .cta { display:block; width:100%; min-height:56px; padding:15px 22px; border-radius:8px; font-weight:400; font-size:20px; line-height:1.25; text-align:center; color:#fff; background:var(--red); }
+  .btn + .btn { margin-top:14px; }
+  .btn.dark, .cta.outline { background:var(--black); }
+  .cta:disabled { opacity:.35; }
+  .cta.outline { margin-top:12px; }
+  .second { display:block; width:100%; margin-top:14px; font-weight:400; font-size:16px; text-align:center; text-decoration:underline; text-underline-offset:3px; }
+  .bottom { position:sticky; bottom:0; z-index:4; background:#fff; border-top:1px solid var(--line); padding:14px 0 calc(12px + env(safe-area-inset-bottom)); }
+  .back { display:inline-flex; align-items:center; gap:8px; padding:20px 0 0; font-size:16px; }
+  /* lists */
+  .feat { display:flex; align-items:center; gap:18px; width:100%; min-height:76px; padding:12px 18px; margin-top:12px; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .feat > img { width:28px; height:28px; flex:none; filter:hue-rotate(135deg) saturate(1.7); } /* Samsung icons are blue → Vodafone red */
+  .feat b { display:block; font-weight:700; font-size:18px; } .feat small { font-size:15px; }
+  .feat .arr { margin-left:auto; flex:none; width:20px; height:20px; }
+  .opt { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:64px; padding:12px 18px; margin-top:12px; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .opt.sel { border:2px solid var(--red); }
+  .opt b { display:block; font-weight:700; font-size:18px; } .opt small { display:block; font-size:14px; margin-top:3px; }
+  .opt .ok { width:22px; height:22px; flex:none; border-radius:50%; background:var(--red); }
+  .search { display:flex; align-items:center; gap:12px; height:56px; padding:0 16px; margin-top:24px; background:#fff; border:2px solid var(--red); border-radius:8px; }
+  .search input { flex:1; min-width:0; border:0; outline:0; font:400 18px var(--font); background:none; color:var(--ink); }
+  .chips { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  .chip { height:38px; padding:0 16px; border-radius:8px; border:1px solid var(--line); background:#fff; font-size:15px; display:inline-flex; align-items:center; }
+  .label { font-weight:700; font-size:13px; letter-spacing:.08em; margin-top:26px; }
+  .irow { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 18px; margin-top:16px; }
+  .irow b { display:block; font-weight:700; font-size:18px; } .irow small { display:block; font-size:16px; margin-top:5px; }
+  /* compare teaser */
+  .tease { display:flex; align-items:center; gap:18px; margin-top:22px; padding:16px 18px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .tease img { width:80px; height:102px; flex:none; object-fit:contain; border-radius:8px; background:#000; }
+  .tease small { display:block; font-weight:700; font-size:13px; letter-spacing:.06em; }
+  .tease b { display:block; font-weight:700; font-size:28px; line-height:1.15; margin-top:4px; color:var(--red); }
+  /* comparison card (explore) */
+  .cmp { position:relative; height:396px; margin-top:20px; background:#fff; border:1px solid var(--line); border-radius:8px; overflow:hidden; touch-action:pan-y; }
+  .cmp .tag { position:absolute; left:50%; top:14px; transform:translateX(-50%); height:30px; padding:0 14px; border-radius:4px; background:var(--red); color:#fff; font-size:13px; line-height:30px; white-space:nowrap; }
+  .cmp .ph { position:absolute; top:60px; width:140px; height:190px; }
+  .cmp .ph img { width:100%; height:100%; object-fit:contain; border-radius:8px; background:#000; }
+  .cmp .ring { position:absolute; width:28px; height:28px; border:2.5px solid var(--red); border-radius:50%; }
+  .cmp .nm { position:absolute; top:260px; width:50%; text-align:center; font-size:14px; padding:0 6px; }
+  .cmp .v { position:absolute; top:290px; width:50%; text-align:center; font-weight:700; font-size:26px; padding:0 6px; }
+  .cmp .dots { position:absolute; left:50%; top:354px; transform:translateX(-50%); display:flex; gap:4px; padding:4px 8px; }
+  .cmp .dots button { width:16px; height:16px; display:grid; place-items:center; } .cmp .dots i { width:8px; height:8px; border-radius:4px; background:var(--line); } .cmp .dots .on i { background:var(--red); }
+  .sil { position:absolute; left:50%; top:0; width:74px; height:137px; transform:translateX(-50%); background:#fff; border:2px solid #000; border-radius:13px; }
+  .sil::after { content:""; position:absolute; left:9px; top:11px; width:16px; height:42px; background:#000; border-radius:7px; }
+  /* detect / status screens */
+  .status { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:56px 0 0; }
+  .status .logo { width:84px; height:84px; animation:beat 1.6s ease-in-out infinite; }
+  .status h1 { font-size:30px; margin-top:28px; }
+  .status .bar { width:180px; height:4px; margin-top:28px; background:var(--line); overflow:hidden; }
+  .status .bar i { display:block; width:40%; height:100%; background:var(--red); animation:slide 1.2s ease-in-out infinite; }
+  @keyframes beat { 50% { transform:scale(1.07); } }
+  @keyframes slide { from { transform:translateX(-110%); } to { transform:translateX(280%); } }
+  .done { width:96px; height:96px; margin:44px auto 0; border-radius:50%; background:var(--red); display:grid; place-items:center; }
+  .done svg { width:48px; height:48px; }
+  .card { margin-top:28px; padding:18px 20px; border:1px solid var(--line); border-radius:8px; text-align:left; }
+  .card div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; } .card div + div { margin-top:14px; }
+  .card span { font-size:16px; } .card b { font-weight:700; font-size:20px; text-align:right; }
+  .toast { position:fixed; left:50%; bottom:110px; transform:translateX(-50%); background:var(--black); color:#fff; padding:10px 16px; border-radius:8px; font-size:14px; z-index:20; }
+  @media (prefers-reduced-motion: reduce) { .status .logo, .status .bar i { animation:none; } }
+</style>
+<script type="module">
+import { CAM_W, CAM_H, CAM_CSS } from './camui.js';
+import { PV_W, PV_H, PV_CSS } from './privacy.js';
+import { ZOOM_CSS } from './zoomcam.js';
+document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
+  body.camera, body.camera #app { background:#000; }
+  .camwrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:#000; z-index:30; }
+  #camroot { width:${CAM_W}px; height:${CAM_H}px; flex:none; transform-origin:50% 50%; }
+  #pvroot { width:${PV_W}px; height:${PV_H}px; flex:none; transform-origin:50% 50%; }
+  ${PV_CSS}${ZOOM_CSS}</style>`);
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<script type="module">
+import { sig, collect, androidName } from './detect.js';
+import { NEW, FEATURES, FEATURE_ORDER, find, fmt, zoomSpec } from './flow-data.js';
+import { ELIGIBLE, POPULAR, TRADEIN_URL, vfFind, normalize, eligible, maxValue } from './vodafone-data.js';
+import { CAM_W, CAM_H, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
+import { PV_W, PV_H, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
+import { ZMAX, zoomHTML, zoomApply } from './zoomcam.js';
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[<&"]/g, (c) => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' }[c]));
+const F = '/assets/figma/';
+const V = '/assets/vodafone/';
+const EXPLORE = ['camera', 'display', 'battery', 'ai']; // comparisons shown on the phone (dots = this order)
+
+// ---- journey state: detect → tradein → (team | home → explore / feature screens)
+const st = { step: 'detect', cur: null, max: 0, cnt: 0, search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1, hlock: true, posture: null, pv: pvInitial() };
+// the Samsung feature screens (Horizontal Lock, Privacy Display, Space Zoom) are written for a paired TV; here there is none
+const send = () => false;
+const push = () => {};
+let stepAt = 0;
+function go(step) {
+  st.step = step; stepAt = performance.now(); window.scrollTo(0, 0);
+  if (step === 'tradein') st.cnt = 0; // the value counts up every time it is shown
+  render();
+}
+const nw = () => NEW[st.newKey];
+const curName = () => st.cur?.name || 'phone';
+const nf = (n) => n.toLocaleString('en-GB');
+
+// ---- detection: eligible Galaxy S / A → trade-in value, everything else → Vodafone trade-in site
+// ?model=Galaxy S24 Ultra overrides the detection (for testing on a laptop)
+function decide(raw) {
+  const n = normalize(raw);
+  if (sig.isIPhone) return { to: 'redirect' };
+  if (n.length < 3) return { to: 'pick' }; // nothing usable detected (desktop, reduced Android user agent says "K"): let the visitor choose
+  const m = vfFind(n);
+  if (m) return eligible(m) ? { to: 'tradein', m } : { to: 'redirect' };
+  if (/^SM-/i.test(n)) return { to: 'pick' }; // a Samsung we cannot name from its code
+  return { to: 'redirect' }; // other Galaxy models (Fold, Flip, Tab …) and other manufacturers
+}
+function setPhone(m) { st.cur = { ...m, ...(find(m.name) || {}) }; st.max = maxValue(m); }
+async function detect() {
+  const override = new URLSearchParams(location.search).get('model');
+  const t0 = performance.now();
+  let name = override;
+  if (!override) { await collect(); name = androidName(); }
+  const d = decide(name);
+  await new Promise((r) => setTimeout(r, Math.max(0, 1400 - (performance.now() - t0)))); // let the recognition moment land
+  if (d.to === 'tradein') { setPhone(d.m); go('tradein'); }
+  else if (d.to === 'pick') go('pick');
+  else { go('redirect'); setTimeout(() => location.replace(TRADEIN_URL), 2200); }
+}
+
+// ---- motion: orientation stream for the TV pointer + tilt (moment 05/06)
+let gyroOn = false, lastOrient = 0, lock = null;
+async function wakeLock() {
+  if (lock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+  try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch {}
+}
+addEventListener('deviceorientation', (e) => {
+  if (!gyroOn || st.motion !== 'motion' || e.gamma == null) return;
+  if (inPv()) { // Privacy Display: side tilt, computed on the phone (see pvLoop)
+    lastOrient = performance.now();
+    pv.raw = { g: e.gamma, b: e.beta };
+    if (!st.pv.sensor) pvSet({ sensor: true }); // hides the slider fallback
+    return;
+  }
+  if (e.alpha == null) return;
+  if (inCam()) { // Horizontal Lock: the phone computes its own roll (no lag on its own screen) and sends it to the TV
+    lastOrient = performance.now(); // sensor data arrives (allowMotion's touch fallback checks this)
+    const r = rollOf(e.beta, e.gamma);
+    if (r === null) return;
+    hl.target = r; // absolute against gravity: upright = 0°, no zero point needed (works whatever posture came before)
+    return;
+  }
+  const now = performance.now();
+  if (now - lastOrient < 15) return;
+  lastOrient = now;
+  send({ t: 'orient', a: +e.alpha.toFixed(2), b: +e.beta.toFixed(2), g: +e.gamma.toFixed(2), o: screen.orientation?.angle ?? 0 });
+});
+// Motion permission: request it whenever the browser offers requestPermission (iPhone Safari and newer Chrome need
+// it before they deliver sensor data). Must run inside a tap.
+async function askMotion() {
+  if (typeof window.DeviceOrientationEvent?.requestPermission !== 'function') return 'granted';
+  try { return await DeviceOrientationEvent.requestPermission(); } catch { return 'denied'; }
+}
+// one way to switch the motion stream on, used by every feature (pointer, Horizontal Lock, Privacy Display)
+async function startMotion() {
+  const answer = await askMotion();
+  gyroOn = true; st.motion = 'motion'; lastOrient = 0;
+  wakeLock();
+  return answer;
+}
+// Recalibrate: restart the whole motion pipeline (permission, sensor stream, zero point) – for when the phone stops
+// delivering sensor data or the pointer has drifted. Must run inside a tap (iPhone permission).
+async function recalibrate() {
+  await askMotion();
+  gyroOn = true; st.motion = 'motion'; lastOrient = 0; stallWarned = false;
+  st.posture = inCam() ? 'upright' : 'pointer'; // recalibrated for the posture of the current feature
+  send({ t: 'btn', name: 'recenter' });
+  if (navigator.vibrate) navigator.vibrate(30);
+  toast('Recalibrated – point your phone at the TV.');
+  push(); render();
+  setTimeout(() => { if (!lastOrient) toast('No motion data – check motion access or switch to touch.'); }, 1500);
+}
+// motion stopped arriving while the phone should be a remote → say so once (recalibrate fixes it)
+let stallWarned = false;
+setInterval(() => {
+  if (st.step !== '06' || st.motion !== 'motion' || !gyroOn || !lastOrient || stallWarned) return;
+  if (performance.now() - lastOrient > 2500) { stallWarned = true; toast(inCam() ? 'Motion data stopped – tap “Recalibrate”.' : 'Motion data stopped – tap the circle to recalibrate.'); }
+}, 1000);
+
+async function allowMotion() {
+  const answer = await startMotion();
+  st.posture = st.feature === 'hlock' ? 'upright' : 'pointer';
+  if (st.feature !== 'hlock') setTimeout(() => { send({ t: 'btn', name: 'recenter' }); }, 300); // "I'm ready" = this is the centre
+  go('06');
+  setTimeout(() => { if (!lastOrient) { st.motion = 'touch'; toast(answer === 'granted' ? 'No motion data – using touch controls.' : 'Motion access denied – using touch controls.'); push(); render(); } }, 1500);
+}
+
+
+// ---- screens
+const header = () => `<header class="vh"><div class="in"><img class="vf" src="${V}vodafone-wordmark.png" alt="Vodafone"><span class="sep"></span><img class="sm" src="/assets/Samsung_wordmark.svg" alt="Samsung"></div></header>`;
+const footer = () => `<footer class="vf"><div class="in"><div class="logos"><img class="vf" src="${V}vodafone-wordmark.png" alt="Vodafone"><span class="sep"></span><img class="sm" src="/assets/Samsung_wordmark.svg" alt="Samsung"></div>
+  <p>Illustrative trade-in values. The final value is confirmed after a check of your phone.</p></div></footer>`;
+const ARROW = (c = 'currentColor') => `<svg class="arr" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>`;
+const bottom = (cta, act, second, act2, disabled) => `<div class="bottom"><div class="in"><button class="cta" data-act="${act}" ${disabled ? 'disabled' : ''}>${esc(cta)}</button>${
+  second ? `<button class="second" data-act="${act2}">${esc(second)}</button>` : ''}</div></div>`;
+const shell = (body) => `${header()}${body}${footer()}`;
+
+const SCREENS = {
+  detect: () => shell(`<main class="in status"><img class="logo" src="${V}vodafone-icon.svg" alt=""><h1>Recognising<br>your phone …</h1><p class="sub">Just a moment.</p><div class="bar"><i></i></div></main>`),
+  redirect: () => shell(`<main class="in status"><img class="logo" src="${V}vodafone-icon.svg" alt=""><h1>One moment …</h1>
+    <p class="sub" style="max-width:30ch">We’re taking you to Vodafone Trade-In for your phone.</p><div class="bar"><i></i></div>
+    <a class="wlink" href="${TRADEIN_URL}">Continue now</a></main>`),
+  pick: () => {
+    const q = st.search.trim().toLowerCase();
+    const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : POPULAR.map(vfFind)).slice(0, 4);
+    return shell(`<main class="in" style="padding-top:34px"><h1>Which phone<br>do you have?</h1><p class="sub">We couldn’t recognise it automatically. Search your Galaxy S or Galaxy A model.</p>
+    <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FE000C" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" value="${esc(st.search)}" placeholder="Galaxy S24" autocomplete="off"></label>
+    ${list.map((m) => `<button class="opt ${st.cur?.name === m.name ? 'sel' : ''}" data-act="pick" data-name="${esc(m.name)}"><span><b>${esc('Samsung ' + m.name)}</b><small>${m.series}-Series · ${m.year}</small></span>${st.cur?.name === m.name ? '<span class="ok"></span>' : ''}</button>`).join('')
+      || '<p class="muted" style="margin-top:18px">No match in the Galaxy S and A series.</p>'}
+    <p class="label">FREQUENTLY CHOSEN</p>
+    <div class="chips">${POPULAR.map((n) => `<button class="chip" data-act="pick" data-name="${n}">${n.replace('Galaxy ', '')}</button>`).join('')}</div>
+    <a class="second" style="margin-top:28px" href="${TRADEIN_URL}">My phone isn’t listed → Vodafone Trade-In</a></main>
+    ${bottom('Show my trade-in value', 'use', '', '', !st.cur)}`);
+  },
+  tradein: () => shell(`<section class="vhero"><div class="in"><span class="eyebrow">YOUR TRADE-IN VALUE</span>
+      <h1>Your ${esc(curName())}<br>is worth up to</h1>
+      <div class="big" aria-label="up to ${fmt(st.max)}"><span class="eur">€</span><span id="cnt">${nf(st.cnt)}</span></div>
+      <p class="fine">The maximum value, based on the version with the most storage and no damage. Your final trade-in value is confirmed after a quick check of your phone.</p>
+      <button class="wlink" data-act="choose">Not your phone? Choose another model</button></div></section>
+    <main class="in" style="padding-top:34px"><h2 class="h" style="margin-bottom:18px">What would you like to do next?</h2>
+      <button class="btn" data-act="team">Talk to someone from our team to start your Trade In process now.</button>
+      <button class="btn dark" data-act="compare">Compare your ${esc(curName())} with the new ${esc(nw().name)}</button>
+    </main>`),
+  team: () => shell(`<main class="in center" style="padding-top:12px"><div class="done"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 style="margin-top:32px">Great. Let’s start<br>your Trade In.</h1>
+    <p class="sub" style="margin-left:auto;margin-right:auto;max-width:32ch">Let a member of our team know you’d like to trade in your ${esc(curName())}. They’ll take it from here.</p>
+    <div class="card"><div><span>Your phone</span><b>${esc(curName())}</b></div><div><span>Trade-in value</span><b style="color:var(--red)">up to ${fmt(st.max)}</b></div></div></main>
+    ${bottom('Back to my trade-in value', 'back', '', '')}`),
+  home: () => shell(`<main class="in"><button class="back" data-act="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Your trade-in value</button>
+    <h1 style="margin-top:18px">Compare your ${esc(curName())}<br>with the new Galaxy</h1>
+    <div class="tease"><img src="${nw().img}" alt=""><div><small>YOUR TRADE-IN VALUE</small><b>up to ${fmt(st.max)}</b><small style="margin-top:8px;font-weight:400;letter-spacing:0;font-size:15px">towards your new ${esc(nw().name)}</small></div></div>
+    <p class="h" style="margin-top:28px">Choose what to compare</p>
+    <div>${FEATURE_ORDER.map((k) => `<button class="feat" data-act="feature" data-f="${k}"><img src="${FEATURES[k].icon || `${F}icon-${k}.svg`}" alt=""><span><b>${FEATURES[k].label}</b><small>${FEATURES[k].sub}</small></span>${ARROW('#FE000C')}</button>`).join('')}</div></main>
+    ${bottom('Talk to someone from our team', 'team', 'Back to my trade-in value', 'back')}`),
+  explore: () => {
+    const f = FEATURES[st.feature], n = nw(), c = st.cur || {}, cam = st.feature === 'camera';
+    const right = f.right ? f.right(n) : `${n.mp} MP`;
+    return shell(`<main class="in"><button class="back" data-act="all"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>All comparisons</button>
+    <h1 style="margin-top:18px">${esc(f.title)}</h1>
+    <div class="cmp" id="cmp"><span class="tag">${esc(f.leftLabel)}</span>
+      <div class="ph" style="left:max(4px, calc(25% - 70px))">${c.img ? `<img src="${c.img}" alt="">` : '<div class="sil"></div>'}</div>
+      <div class="ph" style="right:max(4px, calc(25% - 70px))"><img src="${n.img}" alt=""></div>
+      <p class="nm" style="left:0">${esc(curName())}</p><p class="nm" style="right:0">${esc(n.name)}</p>
+      <p class="v" style="left:0">${esc(f.left(c))}</p><p class="v" style="right:0;color:var(--red)">${esc(right)}</p>
+      <div class="dots">${EXPLORE.map((k) => `<button class="${k === st.feature ? 'on' : ''}" data-act="explore" data-f="${k}" aria-label="${esc(FEATURES[k].label)}"><i></i></button>`).join('')}</div></div>
+    <div class="irow"><b>${esc(f.a[0])}</b><small>${esc(f.a[1])}</small></div></main>
+    <div class="bottom"><div class="in"><button class="cta" data-act="team">Talk to someone from our team</button>
+      <button class="cta outline" data-act="all">Explore more features</button></div></div>`);
+  },
+  '06': () => st.feature === 'privacy' ? privacyScreen() : st.feature === 'hlock' ? hlockScreen() : zoomScreen(),
+};
+
+// ---- Horizontal Lock: full-screen camera UI, identical to the virtual phone on the TV (lock on first, then off)
+const hl = { tilt: 0, target: 0, sent: null, sentAt: 0, drag: null };
+const inCam = () => st.step === '06' && st.feature === 'hlock';
+// ---- Privacy Display: the simulator full screen on the phone, same UI mirrored on the TV (virtual phone turns on Y)
+const pv = { raw: { g: 0, b: 0 }, zero: { g: 0, b: 0 }, angle: 0, slider: 0, sent: null, sentAt: 0, timers: [] };
+const inPv = () => st.step === '06' && st.feature === 'privacy';
+function privacyScreen() {
+  const s = Math.min(innerWidth / PV_W, innerHeight / PV_H);
+  return `<div class="camwrap"><div id="pvroot" style="transform:scale(${s})">${pvHTML(st.pv)}</div></div>`;
+}
+const pushPv = () => send({ t: 'ui', pv: st.pv });
+function pvSet(patch) { Object.assign(st.pv, patch); pushPv(); render(); }
+requestAnimationFrame(function pvLoop(now) {
+  if (inPv() && $('#pvroot')) {
+    // side tilt (gamma) drives the effect, forward/back only weakly (same maths as the simulator)
+    const dg = pv.raw.g - pv.zero.g, db = pv.raw.b - pv.zero.b;
+    const target = st.pv.sensor ? Math.sign(dg || 1) * Math.hypot(dg, db * 0.3) : pv.slider;
+    pv.angle += (target - pv.angle) * 0.2;
+    pvApply($('#pvroot'), pv.angle, st.pv);
+    // y: viewing angle (drives the dimming), ry: the phone's own turn around its Y axis (the TV phone copies it 1:1)
+    const ry = st.pv.sensor ? dg : pv.slider;
+    if (now - pv.sentAt > 30 && Math.abs(pv.angle - (pv.sent ?? 1e9)) + Math.abs(ry - (pv.sentRy ?? 1e9)) > 0.1) { send({ t: 'orient', y: +pv.angle.toFixed(2), ry: +ry.toFixed(2) }); pv.sent = pv.angle; pv.sentRy = ry; pv.sentAt = now; }
+  }
+  requestAnimationFrame(pvLoop);
+});
+function pvClear() { pv.timers.forEach(clearTimeout); clearInterval(pv.timers.cd); clearInterval(pv.timers.sample); pv.timers = []; }
+function pvGo(i) {
+  pvClear();
+  if (i >= PV_STEPS.length) return pvSet({ phase: 'end', notif: false });
+  const step = Math.max(0, i), s = PV_STEPS[step];
+  pvSet({ phase: 'step', step, priv: s.mode !== 'off', max: false, notif: false, pin: 0 });
+  if (s.scene === 'feed') pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1200));
+}
+function pvCalibrate() { pvClear(); pvSet({ phase: 'calib', counting: false, count: '' }); }
+// motion permission (iPhone, newer Chrome) – must run inside a tap. Afterwards: if no sensor data arrives within
+// 1.5 s, the simulator shows a hint with "Enable motion" (and keeps the slider), instead of silently staying static.
+async function pvPermission() {
+  await startMotion(); // same pipeline as Camera / Horizontal Lock
+  setTimeout(() => { if (inPv() && !st.pv.sensor) pvSet({ nosensor: true }); }, 1500); // not in pv.timers: step changes must not cancel it
+}
+const PV_ACT = {
+  start: async () => { await pvPermission(); pvCalibrate(); },
+  calibOk: () => { // 3-2-1 while sampling the reading posture → zero point
+    const samples = [];
+    let n = 3;
+    pvSet({ counting: true, count: n });
+    pv.timers.sample = setInterval(() => samples.push({ ...pv.raw }), 50);
+    pv.timers.cd = setInterval(() => {
+      if (--n > 0) return pvSet({ count: n });
+      clearInterval(pv.timers.cd); clearInterval(pv.timers.sample);
+      if (st.pv.sensor && samples.length) pv.zero = { g: samples.reduce((a, x) => a + x.g, 0) / samples.length, b: samples.reduce((a, x) => a + x.b, 0) / samples.length };
+      pv.slider = 0; pv.angle = 0;
+      pvGo(0);
+    }, 700);
+  },
+  next: () => pvGo(st.pv.step + 1), back: () => pvGo(st.pv.step - 1), again: () => pvGo(0), recal: () => pvCalibrate(),
+  exit: () => { pvClear(); go(home()); },
+  motion: () => pvPermission(),
+  notif: () => { pvSet({ notif: false }); pv.timers.push(setTimeout(() => pvSet({ notif: true }), 1500)); },
+  key: (el) => {
+    const k = el.dataset.k;
+    const pin = k === '⌫' ? Math.max(0, st.pv.pin - 1) : Math.min(4, st.pv.pin + 1);
+    pvSet({ pin });
+    if (pin === 4) pv.timers.push(setTimeout(() => pvSet({ pin: 0 }), 600));
+  },
+};
+function wirePv() {
+  const root = $('#pvroot'), s = root.getBoundingClientRect().width / PV_W;
+  root.onpointerdown = (e) => { const r = root.getBoundingClientRect(); send({ t: 'ui', tap: [Math.round((e.clientX - r.left) / s), Math.round((e.clientY - r.top) / s)] }); };
+  root.onclick = (e) => { const b = e.target.closest('[data-pv]'); if (b && PV_ACT[b.dataset.pv]) PV_ACT[b.dataset.pv](b); };
+  root.onchange = (e) => { const b = e.target.closest('[data-pv]'); if (b?.dataset.pv === 'priv' || b?.dataset.pv === 'max') pvSet({ [b.dataset.pv]: b.checked }); };
+  root.oninput = (e) => { if (e.target.dataset.pv === 'angle') pv.slider = +e.target.value; };
+}
+
+function hlockScreen() {
+  const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
+  return `<div class="camwrap"><div id="camroot" style="transform:scale(${s})">${camHTML(st.hlock)}</div></div>`;
+}
+requestAnimationFrame(function camLoop(now) {
+  if (inCam() && $('#camroot')) {
+    hl.tilt += (hl.target - hl.tilt) * 0.3;
+    camApply($('#camroot'), hl.tilt, st.hlock);
+    if (now - hl.sentAt > 30 && Math.abs(hl.tilt - (hl.sent ?? 1e9)) > 0.1) { send({ t: 'orient', roll: +hl.tilt.toFixed(2) }); hl.sent = hl.tilt; hl.sentAt = now; }
+  }
+  requestAnimationFrame(camLoop);
+});
+addEventListener('resize', () => { if (inCam() || inPv() || inZm()) render(); });
+// the phone's clock leads: its video keeps running locally, the TV follows the time we send (~ network delay)
+setInterval(() => { if (!inCam()) return; syncVideos(); send({ t: 'ui', vt: +(((performance.now() - clock.t0) / 1000)).toFixed(3) }); }, 1000);
+// taps on the camera UI: shown on the TV too (design coordinates), lock toggle + exit; touch fallback = drag to rotate
+function wireCam() {
+  const root = $('#camroot'), s = root.getBoundingClientRect().width / CAM_W;
+  const pt = (e) => { const r = root.getBoundingClientRect(); return [Math.round((e.clientX - r.left) / s), Math.round((e.clientY - r.top) / s)]; };
+  root.onpointerdown = (e) => {
+    send({ t: 'ui', tap: pt(e) });
+    if (st.motion !== 'motion' && e.target.closest('.cam-vf') && !e.target.closest('button')) hl.drag = { x: e.clientX, t: hl.target };
+  };
+  root.onpointermove = (e) => { if (hl.drag) hl.target = Math.max(-90, Math.min(90, hl.drag.t + (e.clientX - hl.drag.x) * 0.4)); };
+  root.onpointerup = root.onpointercancel = () => { hl.drag = null; };
+  root.onclick = (e) => {
+    const b = e.target.closest('[data-cam]');
+    if (!b) return;
+    if (b.dataset.cam === 'lock') { st.hlock = !st.hlock; push(); render(); }
+    if (b.dataset.cam === 'exit') go(home());
+    if (b.dataset.cam === 'recal') recalibrate();
+  };
+}
+
+// Space Zoom: pinch (2 fingers) zooms, the line splits your phone (left) / S26 Ultra (right); presets jump.
+// The phone eases towards the target zoom and streams {z, split} to the TV, which shows the same camera UI.
+const zm = { z: 1, t: 1, split: 0.5, pts: new Map(), pinch: null, line: false, sent: '', sentAt: 0 };
+const inZm = () => st.step === '06' && st.feature === 'zoom';
+const curSpec = () => zoomSpec(st.cur);
+const clampZ = (z) => Math.max(1, Math.min(ZMAX, z));
+function zoomScreen() {
+  const s = Math.min(innerWidth / CAM_W, innerHeight / CAM_H);
+  return `<div class="camwrap"><div id="zmroot" style="width:${CAM_W}px;height:${CAM_H}px;flex:none;transform:scale(${s})">${zoomHTML(esc(curName()), curSpec())}</div></div>`;
+}
+requestAnimationFrame(function zmLoop(now) {
+  if (inZm() && $('#zmroot')) {
+    zm.z = Math.abs(zm.t - zm.z) < 0.002 ? zm.t : zm.z * (zm.t / zm.z) ** 0.25; // ease in log space (1→100 feels even)
+    zoomApply($('#zmroot'), zm.z, zm.split, curSpec());
+    const key = `${zm.z.toFixed(3)} ${zm.split.toFixed(3)}`;
+    if (now - zm.sentAt > 30 && key !== zm.sent) { send({ t: 'ui', zm: [+zm.z.toFixed(3), +zm.split.toFixed(3)] }); zm.sent = key; zm.sentAt = now; }
+  }
+  requestAnimationFrame(zmLoop);
+});
+function wireZoom() {
+  const root = $('#zmroot'), s = root.getBoundingClientRect().width / CAM_W;
+  const pt = (e) => { const r = root.getBoundingClientRect(); return [(e.clientX - r.left) / s, (e.clientY - r.top) / s]; };
+  const dist = () => { const [a, b] = [...zm.pts.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  root.onpointerdown = (e) => {
+    const p = pt(e);
+    send({ t: 'ui', tap: p.map(Math.round) });
+    if (!e.target.closest('[data-zm=vf]') || e.target.closest('button')) return;
+    try { root.setPointerCapture(e.pointerId); } catch {}
+    zm.pts.set(e.pointerId, p);
+    if (zm.pts.size === 2) { zm.line = false; zm.pinch = { d: dist(), z: zm.t }; }
+    else if (zm.pts.size === 1) zm.line = Math.abs(p[0] - zm.split * CAM_W) < 44; // grab the line (wide hit zone)
+  };
+  root.onpointermove = (e) => {
+    if (!zm.pts.has(e.pointerId)) return;
+    const p = pt(e);
+    zm.pts.set(e.pointerId, p);
+    if (zm.pinch && zm.pts.size === 2) zm.t = zm.z = clampZ(zm.pinch.z * dist() / Math.max(10, zm.pinch.d));
+    else if (zm.line) zm.split = Math.max(0.06, Math.min(0.94, p[0] / CAM_W));
+  };
+  root.onpointerup = root.onpointercancel = (e) => { zm.pts.delete(e.pointerId); if (zm.pts.size < 2) zm.pinch = null; if (!zm.pts.size) zm.line = false; };
+  root.onwheel = (e) => { e.preventDefault(); zm.t = zm.z = clampZ(zm.t * Math.exp(-e.deltaY * 0.002)); }; // laptop testing
+  root.onclick = (e) => {
+    const b = e.target.closest('[data-zp],[data-cam]');
+    if (b?.dataset.zp) zm.t = +b.dataset.zp;
+    if (b?.dataset.cam === 'exit') go(home());
+  };
+}
+
+
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
+
+// the value counts up from €0 to the "up to" maximum (instantly with reduced motion)
+let counting = false;
+function startCount() {
+  const el = $('#cnt');
+  if (!el || counting) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  counting = true;
+  const t0 = performance.now(), D = reduced ? 1 : 1900;
+  requestAnimationFrame(function tick(now) {
+    const p = Math.min(1, (now - t0) / D);
+    st.cnt = Math.round(st.max * (1 - (1 - p) ** 3));
+    const n = $('#cnt');
+    if (n) n.textContent = nf(st.cnt);
+    if (p < 1 && st.step === 'tradein') requestAnimationFrame(tick);
+    else { counting = false; if (st.step === 'tradein') { st.cnt = st.max; if (n) n.textContent = nf(st.max); } }
+  });
+}
+
+function render() {
+  document.body.classList.toggle('camera', inCam() || inPv() || inZm());
+  $('#app').innerHTML = SCREENS[st.step]();
+  if (st.step === 'pick') {
+    const q = $('#q');
+    q.oninput = () => { st.search = q.value; render(); const n = $('#q'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); };
+  }
+  if (st.step === 'tradein') startCount();
+  if (st.step === '06') { if (inPv()) wirePv(); else if (inCam()) wireCam(); else if (inZm()) wireZoom(); }
+  if (st.step === 'explore') { // swipe between the comparisons
+    const cmp = $('#cmp'); let x0 = null;
+    cmp.onpointerdown = (e) => { x0 = e.clientX; };
+    cmp.onpointerup = (e) => { if (x0 === null || Math.abs(e.clientX - x0) < 40) return; const i = EXPLORE.indexOf(st.feature) + (e.clientX < x0 ? 1 : -1); x0 = null; st.feature = EXPLORE[(i + EXPLORE.length) % EXPLORE.length]; render(); };
+  }
+}
+
+const home = () => 'home';
+
+// ---- actions (one delegate for every screen)
+const ACT = {
+  choose: () => { st.search = ''; go('pick'); },
+  pick: (el) => { const m = vfFind(el.dataset.name); if (m) setPhone(m); render(); },
+  use: () => st.cur && go('tradein'),
+  compare: () => go('home'), back: () => go('tradein'), all: () => go('home'),
+  team: () => go('team'),
+  explore: (el) => { st.feature = el.dataset.f; render(); },
+  // Samsung feature experiences run full screen on the phone; the four comparisons are shown as cards
+  feature: (el) => {
+    const f = el.dataset.f;
+    st.feature = f; st.zoom = 1; st.hlock = true; hl.target = 0;
+    if (EXPLORE.includes(f)) return go('explore');
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+    if (f === 'hlock') { if (st.motion !== 'touch') allowMotion(); else go('06'); return; }
+    if (f === 'zoom') { zm.z = zm.t = 1; zm.split = 0.5; if (st.motion === 'motion') st.posture = 'upright'; go('06'); return; }
+    if (f === 'privacy') { st.pv = pvInitial(); if (st.motion === 'motion') st.posture = 'upright'; go('06'); pvPermission(); return; }
+  },
+};
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || !ACT[el.dataset.act]) return;
+  e.preventDefault();
+  if (performance.now() - stepAt < 400) return; // tap guard against double taps after a screen change
+  ACT[el.dataset.act](el);
+});
+
+render();
+detect();
+preloadScene(() => { if (inCam()) render(); });
+</script>
+</body>
+</html>
