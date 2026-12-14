@@ -308,7 +308,7 @@ const SCREENS = {
     <a class="wlink" href="${TRADEIN_URL}">Jetzt weiter</a></main>`),
   pick: () => {
     const q = st.search.trim().toLowerCase();
-    const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : POPULAR.map(vfFind)).slice(0, 4);
+    const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : ELIGIBLE.filter((m) => !POPULAR.includes(m.name)).sort((x, y) => y.year - x.year)).slice(0, 4);
     return shell(`<main class="in" style="padding-top:34px"><h1>Welches Handy<br>hast du?</h1><p class="sub">Wir konnten es nicht automatisch erkennen. Suche nach deinem Galaxy S- oder Galaxy A-Modell.</p>
     <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FE000C" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" value="${esc(st.search)}" placeholder="Galaxy S24" autocomplete="off"></label>
     ${list.map((m) => `<button class="opt ${st.cur?.name === m.name ? 'sel' : ''}" data-act="pick" data-name="${esc(m.name)}"><span><b>${esc('Samsung ' + m.name)}</b><small>${m.series}-Serie · ${m.year}</small></span>${st.cur?.name === m.name ? '<span class="ok"></span>' : ''}</button>`).join('')
