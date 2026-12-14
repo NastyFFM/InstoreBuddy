@@ -334,13 +334,13 @@ const SCREENS = {
     </main>`),
   team: () => shell(`<main class="in" style="padding-top:34px"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
     <h1 style="margin-top:18px">Wie möchtest du<br>weitermachen?</h1>
-    <div class="path"><span class="num">1</span><h2>Später in Ruhe zu Hause</h2>
-      <p>Speichere diese Seite auf deinem Home-Bildschirm. So kannst du deinen Trade-in ganz entspannt zu Hause einrichten, wann immer du möchtest.</p>
+    <div class="path"><span class="num">1</span><h2>Jetzt direkt im Store</h2>
+      <p>Sprich jetzt eine Mitarbeiterin oder einen Mitarbeiter an und sichere dir dein Orion. Das Team hilft dir dabei, deinen Trade-in-Prozess zu starten.</p>
+      <div class="card" style="margin-top:16px"><div><span>Dein Handy</span><b>${esc(curName())}</b></div><div><span>Trade-in-Wert</span><b style="color:var(--red)">bis zu ${eur(st.max)}</b></div></div></div>
+    <div class="path"><span class="num">2</span><h2>Später zu Hause abschließen</h2>
+      <p>Speichere diese Website als App-Symbol auf deinem Home-Bildschirm und schließe deinen Trade-in ganz in Ruhe zu Hause ab.</p>
       <ol class="steps"><li><b>iPhone &amp; Safari:</b> Teilen-Symbol antippen, dann „Zum Home-Bildschirm“.</li><li><b>Android &amp; Chrome:</b> Menü ⋮ öffnen, dann „Zum Startbildschirm hinzufügen“.</li></ol>
-      <button class="btn dark" data-act="copy">Link kopieren</button></div>
-    <div class="path"><span class="num">2</span><h2>Jetzt direkt starten</h2>
-      <p>Du möchtest deinen Trade-in gleich erledigen? Sprich einfach mit unserem Team im Store. Wir helfen dir bei jedem Schritt.</p>
-      <div class="card" style="margin-top:16px"><div><span>Dein Handy</span><b>${esc(curName())}</b></div><div><span>Trade-in-Wert</span><b style="color:var(--red)">bis zu ${eur(st.max)}</b></div></div></div></main>`),
+      <button class="btn dark" data-act="copy">Link kopieren</button></div></main>`),
   home: () => shell(`<main class="in"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
     <h1 style="margin-top:18px">Vergleiche dein ${esc(curName())}<br>mit dem neuen Galaxy</h1>
     <div class="tease"><img src="${nw().img}" alt=""><div><small>DEIN TRADE-IN-WERT</small><b>bis zu ${eur(st.max)}</b><small style="margin-top:8px;font-weight:400;letter-spacing:0;font-size:15px">für dein neues ${esc(nw().name)}</small></div></div>
