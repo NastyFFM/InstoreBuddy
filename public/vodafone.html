@@ -61,6 +61,8 @@
   .feat b { display:block; font-weight:700; font-size:18px; } .feat small { font-size:15px; }
   .feat .arr { margin-left:auto; flex:none; width:20px; height:20px; }
   .opt { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:64px; padding:12px 18px; margin-top:12px; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .opt .arr { flex:none; width:20px; height:20px; margin-left:12px; }
+  .opt.store { min-height:56px; }
   .opt.sel { border:2px solid var(--red); }
   .opt b { display:block; font-weight:700; font-size:18px; } .opt small { display:block; font-size:14px; margin-top:3px; }
   .opt .ok { width:22px; height:22px; flex:none; border-radius:50%; background:var(--red); }
@@ -318,8 +320,8 @@ const SCREENS = {
   },
   storage: () => shell(`<main class="in" style="padding-top:34px"><h1>Wie viel Speicher hat dein ${esc(curName())}?</h1>
     <p class="sub">Der Speicher beeinflusst deinen Trade-in-Wert. Du findest ihn in den Einstellungen unter „Gerätewartung“ oder auf der Verpackung.</p>
-    ${storageOptions(st.cur).map((g) => `<button class="opt" data-act="storage" data-g="${esc(g)}"><span><b>${esc(g)}</b></span>${ARROW('#FE000C')}</button>`).join('')}
-    <button class="opt" data-act="storage" data-g=""><span><b>Ich weiß es nicht</b><small>Wir zeigen dir den Wert für den größten Speicher.</small></span>${ARROW('#FE000C')}</button></main>`),
+    ${storageOptions(st.cur).map((g) => `<button class="opt store" data-act="storage" data-g="${esc(g)}"><span><b>${esc(g)}</b></span>${ARROW('#FE000C')}</button>`).join('')}
+    <button class="opt store" data-act="storage" data-g=""><span><b>Ich weiß es nicht</b><small>Wir zeigen dir den Wert für den größten Speicher.</small></span>${ARROW('#FE000C')}</button></main>`),
   tradein: () => shell(`<section class="vhero"><div class="in"><span class="eyebrow">DEIN TRADE-IN-WERT</span>
       <h1>Für dein ${esc(curName())} erhältst du bis zu</h1>
       <div class="big" aria-label="bis zu ${eur(st.max)}"><span id="cnt">${nf(st.cnt)}</span><span class="eur">€</span></div>
