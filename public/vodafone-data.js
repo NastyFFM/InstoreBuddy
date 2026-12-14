@@ -1,5 +1,5 @@
 // Data + rules for the Vodafone trade-in journey (/Vodafone, vodafone.html).
-// Eligible phones: Galaxy S-Series N-1 … N-7 and Galaxy A-Series N-1 … N-5 (N = the current Galaxy generation year).
+// Eligible phones: Galaxy S-Series N-1 … N-7, Galaxy A-Series and Galaxy Z-Series (Fold/Flip) N-1 … N-5 (N = the current Galaxy generation year).
 // Every other phone or manufacturer goes to the regular Vodafone trade-in site.
 // ponytail: PLACEHOLDER values. maxValue() reuses the illustrative value() of the Samsung demo with the biggest storage
 // and no damage; the real quote service / price list replaces it. The model list is hand-maintained.
@@ -7,7 +7,7 @@ import { value } from './flow-data.js';
 
 export const TRADEIN_URL = 'https://trade-in.vodafone.com/de/';
 export const CURRENT_YEAR = 2026; // N: Galaxy S26 / A57 generation
-export const SERIES_WINDOW = { S: 7, A: 5 }; // oldest eligible generation: N-7 (S) / N-5 (A)
+export const SERIES_WINDOW = { S: 7, A: 5, Z: 5 }; // oldest eligible generation: N-7 (S) / N-5 (A, Z)
 
 const M = (name, series, year, tier) => ({ name, series, year, tier });
 export const VF_MODELS = [
@@ -19,6 +19,11 @@ export const VF_MODELS = [
   M('Galaxy S21 Ultra', 'S', 2021, 'flag'), M('Galaxy S21+', 'S', 2021, 'high'), M('Galaxy S21', 'S', 2021, 'base'), M('Galaxy S21 FE', 'S', 2021, 'entry'),
   M('Galaxy S20 Ultra', 'S', 2020, 'flag'), M('Galaxy S20+', 'S', 2020, 'high'), M('Galaxy S20', 'S', 2020, 'base'), M('Galaxy S20 FE', 'S', 2020, 'entry'),
   M('Galaxy S10+', 'S', 2019, 'high'), M('Galaxy S10', 'S', 2019, 'base'), M('Galaxy S10e', 'S', 2019, 'entry'),
+  M('Galaxy Z Fold7', 'Z', 2025, 'flag'), M('Galaxy Z Flip7', 'Z', 2025, 'high'), M('Galaxy Z Flip7 FE', 'Z', 2025, 'base'),
+  M('Galaxy Z Fold6', 'Z', 2024, 'flag'), M('Galaxy Z Flip6', 'Z', 2024, 'high'),
+  M('Galaxy Z Fold5', 'Z', 2023, 'flag'), M('Galaxy Z Flip5', 'Z', 2023, 'high'),
+  M('Galaxy Z Fold4', 'Z', 2022, 'flag'), M('Galaxy Z Flip4', 'Z', 2022, 'high'),
+  M('Galaxy Z Fold3', 'Z', 2021, 'flag'), M('Galaxy Z Flip3', 'Z', 2021, 'high'),
   M('Galaxy A57', 'A', 2026, 'entry'), M('Galaxy A37', 'A', 2026, 'entry'),
   M('Galaxy A56', 'A', 2025, 'entry'), M('Galaxy A36', 'A', 2025, 'entry'), M('Galaxy A26', 'A', 2025, 'entry'), M('Galaxy A16', 'A', 2025, 'entry'),
   M('Galaxy A55', 'A', 2024, 'entry'), M('Galaxy A35', 'A', 2024, 'entry'), M('Galaxy A25', 'A', 2024, 'entry'), M('Galaxy A15', 'A', 2024, 'entry'),
@@ -45,4 +50,9 @@ export const storageOptions = (m) => ALL_STORAGE.slice(0, ALL_STORAGE.indexOf(TO
 export const valueFor = (m, storage) => (storage ? value({ year: m.year, tier: m.tier }, { storage }) : maxValue(m));
 
 export const ELIGIBLE = VF_MODELS.filter(eligible);
-export const POPULAR = ['Galaxy S25 Ultra', 'Galaxy S24 Ultra', 'Galaxy S24', 'Galaxy S23'];
+export const POPULAR = ['Galaxy S25 Ultra', 'Galaxy Z Flip7', 'Galaxy A56', 'Galaxy S24'];
+// the default list on the picker: newest S, Z and A models that are not already a "popular" chip
+export const NEWEST = ['S', 'Z', 'A', 'S'].map((ser, i, a) => {
+  const n = a.slice(0, i).filter((x) => x === ser).length;
+  return ELIGIBLE.filter((m) => m.series === ser && !POPULAR.includes(m.name)).sort((x, y) => y.year - x.year)[n];
+});

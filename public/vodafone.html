@@ -148,7 +148,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
 <script type="module">
 import { sig, collect, androidName } from './detect.js';
 import { NEW, FEATURES, FEATURE_ORDER, find, zoomSpec } from './flow-data.js';
-import { ELIGIBLE, POPULAR, TRADEIN_URL, vfFind, normalize, eligible, maxValue, storageOptions, valueFor } from './vodafone-data.js';
+import { ELIGIBLE, POPULAR, NEWEST, TRADEIN_URL, vfFind, normalize, eligible, maxValue, storageOptions, valueFor } from './vodafone-data.js';
 import { CAM_W, CAM_H, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
 import { PV_W, PV_H, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
 import { ZMAX, zoomHTML, zoomApply } from './zoomcam.js';
@@ -308,11 +308,11 @@ const SCREENS = {
     <a class="wlink" href="${TRADEIN_URL}">Jetzt weiter</a></main>`),
   pick: () => {
     const q = st.search.trim().toLowerCase();
-    const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : ELIGIBLE.filter((m) => !POPULAR.includes(m.name)).sort((x, y) => y.year - x.year)).slice(0, 4);
-    return shell(`<main class="in" style="padding-top:34px"><h1>Welches Handy<br>hast du?</h1><p class="sub">Wir konnten es nicht automatisch erkennen. Suche nach deinem Galaxy S- oder Galaxy A-Modell.</p>
+    const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : NEWEST).slice(0, 4);
+    return shell(`<main class="in" style="padding-top:34px"><h1>Welches Handy<br>hast du?</h1><p class="sub">Wir konnten es nicht automatisch erkennen. Suche nach deinem Galaxy S-, Z- oder A-Modell.</p>
     <label class="search"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FE000C" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input id="q" value="${esc(st.search)}" placeholder="Galaxy S24" autocomplete="off"></label>
     ${list.map((m) => `<button class="opt ${st.cur?.name === m.name ? 'sel' : ''}" data-act="pick" data-name="${esc(m.name)}"><span><b>${esc('Samsung ' + m.name)}</b><small>${m.series}-Serie · ${m.year}</small></span>${st.cur?.name === m.name ? '<span class="ok"></span>' : ''}</button>`).join('')
-      || '<p style="margin-top:18px">Kein Treffer in der Galaxy S- und A-Serie.</p>'}
+      || '<p style="margin-top:18px">Kein Treffer in der Galaxy S-, Z- und A-Serie.</p>'}
     <p class="label">HÄUFIG GEWÄHLT</p>
     <div class="chips">${POPULAR.map((n) => `<button class="chip" data-act="pick" data-name="${n}">${n.replace('Galaxy ', '')}</button>`).join('')}</div>
     <a class="second" style="margin-top:28px" href="${TRADEIN_URL}">Mein Handy ist nicht dabei → Vodafone Trade-In</a></main>
