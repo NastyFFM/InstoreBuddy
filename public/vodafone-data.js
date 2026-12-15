@@ -4,6 +4,7 @@
 // ponytail: PLACEHOLDER values. maxValue() reuses the illustrative value() of the Samsung demo with the biggest storage
 // and no damage; the real quote service / price list replaces it. The model list is hand-maintained.
 import { value } from './flow-data.js';
+import { SAMSUNG_CODES } from './samsung-codes.js';
 
 export const TRADEIN_URL = 'https://trade-in.vodafone.com/de/';
 export const CURRENT_YEAR = 2026; // N: Galaxy S26 / A57 generation
@@ -19,6 +20,7 @@ export const VF_MODELS = [
   M('Galaxy S21 Ultra', 'S', 2021, 'flag'), M('Galaxy S21+', 'S', 2021, 'high'), M('Galaxy S21', 'S', 2021, 'base'), M('Galaxy S21 FE', 'S', 2021, 'entry'),
   M('Galaxy S20 Ultra', 'S', 2020, 'flag'), M('Galaxy S20+', 'S', 2020, 'high'), M('Galaxy S20', 'S', 2020, 'base'), M('Galaxy S20 FE', 'S', 2020, 'entry'),
   M('Galaxy S10+', 'S', 2019, 'high'), M('Galaxy S10', 'S', 2019, 'base'), M('Galaxy S10e', 'S', 2019, 'entry'),
+  M('Galaxy S26 FE', 'S', 2026, 'entry'), M('Galaxy Z Fold8 Ultra', 'Z', 2026, 'flag'), M('Galaxy Z Fold8', 'Z', 2026, 'flag'), M('Galaxy Z Flip8', 'Z', 2026, 'high'),
   M('Galaxy Z Fold7', 'Z', 2025, 'flag'), M('Galaxy Z Flip7', 'Z', 2025, 'high'), M('Galaxy Z Flip7 FE', 'Z', 2025, 'base'),
   M('Galaxy Z Fold6', 'Z', 2024, 'flag'), M('Galaxy Z Flip6', 'Z', 2024, 'high'),
   M('Galaxy Z Fold5', 'Z', 2023, 'flag'), M('Galaxy Z Flip5', 'Z', 2023, 'high'),
@@ -31,6 +33,10 @@ export const VF_MODELS = [
   M('Galaxy A73', 'A', 2022, 'entry'), M('Galaxy A53', 'A', 2022, 'entry'), M('Galaxy A33', 'A', 2022, 'entry'), M('Galaxy A23', 'A', 2022, 'entry'),
   M('Galaxy A72', 'A', 2021, 'entry'), M('Galaxy A52s', 'A', 2021, 'entry'), M('Galaxy A52', 'A', 2021, 'entry'), M('Galaxy A32', 'A', 2021, 'entry'),
   M('Galaxy A71', 'A', 2020, 'entry'), M('Galaxy A51', 'A', 2019, 'entry'),
+  M('Galaxy A27', 'A', 2026, 'entry'), M('Galaxy A17', 'A', 2025, 'entry'), M('Galaxy A07', 'A', 2025, 'entry'), M('Galaxy A06', 'A', 2024, 'entry'),
+  M('Galaxy A05s', 'A', 2023, 'entry'), M('Galaxy A05', 'A', 2023, 'entry'), M('Galaxy A13', 'A', 2022, 'entry'), M('Galaxy A04s', 'A', 2022, 'entry'), M('Galaxy A04e', 'A', 2022, 'entry'), M('Galaxy A04', 'A', 2022, 'entry'), M('Galaxy A03', 'A', 2022, 'entry'),
+  M('Galaxy A22s', 'A', 2021, 'entry'), M('Galaxy A22', 'A', 2021, 'entry'), M('Galaxy A03s', 'A', 2021, 'entry'),
+
 ];
 
 // "Galaxy S24 Ultra (SM-S928B)" / "Galaxy A55 5G" → "Galaxy S24 Ultra" / "Galaxy A55"
@@ -56,3 +62,15 @@ export const NEWEST = ['S', 'Z', 'A', 'S'].map((ser, i, a) => {
   const n = a.slice(0, i).filter((x) => x === ser).length;
   return ELIGIBLE.filter((m) => m.series === ser && !POPULAR.includes(m.name)).sort((x, y) => y.year - x.year)[n];
 });
+
+// ---- Samsung model code → marketing name (full list in samsung-codes.js; detect.js knows only a handful)
+const CODES = SAMSUNG_CODES;
+// name from the UA-CH model, then from the "SM-xxxx" token Samsung Internet still puts in the user agent
+export function samsungName(model, ua) {
+  for (const src of [model, ua]) {
+    const c = String(src || '').match(/SM-([A-Z]\d{3})/);
+    if (c && CODES[c[1]]) return CODES[c[1]];
+  }
+  return null;
+}
+export const samsungCode = (model, ua) => (String(model || ua || '').match(/SM-[A-Z]\d{3}\w*/) || [null])[0];

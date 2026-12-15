@@ -45,6 +45,7 @@
     font-variant-numeric:tabular-nums; color:var(--red); }
   .big .eur { font-size:.62em; letter-spacing:0; }
   .vhero .fine { margin-top:20px; font-size:16px; line-height:1.5; max-width:36ch; }
+  .minor { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:22px; padding-bottom:8px; } .minor .wlink { margin-top:10px; }
   .wlink { display:inline-block; margin-top:18px; font-weight:400; font-size:16px; color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
   /* buttons: flat rectangles, red = primary, black = secondary */
   .btn, .cta { display:block; width:100%; min-height:56px; padding:15px 22px; border-radius:8px; font-weight:400; font-size:20px; line-height:1.25; text-align:center; color:#fff; background:var(--red); }
@@ -148,7 +149,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>${CAM_CSS}
 <script type="module">
 import { sig, collect, androidName } from './detect.js';
 import { NEW, FEATURES, FEATURE_ORDER, find, zoomSpec } from './flow-data.js';
-import { ELIGIBLE, POPULAR, NEWEST, TRADEIN_URL, vfFind, normalize, eligible, maxValue, storageOptions, valueFor } from './vodafone-data.js';
+import { ELIGIBLE, POPULAR, NEWEST, TRADEIN_URL, vfFind, normalize, eligible, maxValue, samsungName, samsungCode, storageOptions, valueFor } from './vodafone-data.js';
 import { CAM_W, CAM_H, camHTML, camApply, rollOf, syncVideos, clock, preloadScene } from './camui.js';
 import { PV_W, PV_H, PV_STEPS, pvInitial, pvHTML, pvApply } from './privacy.js';
 import { ZMAX, zoomHTML, zoomApply } from './zoomcam.js';
@@ -179,7 +180,9 @@ const BAR = 52; // height of the sticky "Demo schließen" bar
 // ---- detection: eligible Galaxy S / A → trade-in value, everything else → Vodafone trade-in site
 // ?model=Galaxy S24 Ultra overrides the detection (for testing on a laptop)
 function decide(raw) {
-  const n = normalize(raw);
+  // our own code table first (covers Z Flip/Fold, which detect.js does not know), then the name detect.js built
+  const n = normalize(samsungName(sig.model, sig.ua) || samsungName(raw, '') || raw);
+  console.info('[vodafone] detected', { model: sig.model, raw, name: n, code: samsungCode(sig.model, sig.ua) });
   if (sig.isIPhone) return { to: 'redirect' };
   if (n.length < 3) return { to: 'pick' }; // nothing usable detected (desktop, reduced Android user agent says "K"): let the visitor choose
   const m = vfFind(n);
@@ -194,7 +197,7 @@ async function detect() {
   const override = new URLSearchParams(location.search).get('model');
   const t0 = performance.now();
   let name = override;
-  if (!override) { await collect(); name = androidName(); }
+  if (!override) { await collect(); name = androidName(); } else { sig.model = null; }
   const d = decide(name);
   await new Promise((r) => setTimeout(r, Math.max(0, 1400 - (performance.now() - t0)))); // let the recognition moment land
   if (d.to === 'tradein') { setPhone(d.m); toStorage(); }
@@ -315,7 +318,7 @@ const SCREENS = {
       || '<p style="margin-top:18px">Kein Treffer in der Galaxy S-, Z- und A-Serie.</p>'}
     <p class="label">HÄUFIG GEWÄHLT</p>
     <div class="chips">${POPULAR.map((n) => `<button class="chip" data-act="pick" data-name="${n}">${n.replace('Galaxy ', '')}</button>`).join('')}</div>
-    <a class="second" style="margin-top:28px" href="${TRADEIN_URL}">Mein Handy ist nicht dabei → Vodafone Trade-In</a></main>
+    ${q && !list.length ? `<a class="second" style="margin-top:28px" href="${TRADEIN_URL}">Mein Handy ist nicht dabei → Vodafone Trade-In</a>` : ''}</main>
     ${bottom('Meinen Trade-in-Wert anzeigen', 'use', '', '', !st.cur)}`);
   },
   storage: () => shell(`<main class="in" style="padding-top:34px"><h1>Wie viel Speicher hat dein ${esc(curName())}?</h1>
@@ -326,11 +329,12 @@ const SCREENS = {
       <h1>Für dein ${esc(curName())} erhältst du bis zu</h1>
       <div class="big" aria-label="bis zu ${eur(st.max)}"><span id="cnt">${nf(st.cnt)}</span><span class="eur">€</span></div>
       <p class="fine">Maximalwert ${st.storage ? `für die Version mit ${esc(st.storage)} Speicher` : 'für die Version mit dem meisten Speicher'} und ohne Schäden. Den endgültigen Trade-in-Wert bestätigen wir nach einem kurzen Check deines Handys.</p>
-      <button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button>
-      ${storageOptions(st.cur).length > 1 ? '<br><button class="wlink" data-act="again">Speicher ändern</button>' : ''}</div></section>
+      </div></section>
     <main class="in" style="padding-top:34px"><h2 class="h" style="margin-bottom:18px">Wie möchtest du weitermachen?</h2>
       <button class="btn" data-act="team">Weiter mit Trade-in</button>
       <button class="btn dark" data-act="compare">Vergleiche dein ${esc(curName())} mit dem neuen ${esc(nw().name)}</button>
+      <div class="minor"><button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button>
+      ${storageOptions(st.cur).length > 1 ? '<button class="wlink" data-act="again">Speicher ändern</button>' : ''}</div>
     </main>`),
   team: () => shell(`<main class="in" style="padding-top:34px"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
     <h1 style="margin-top:18px">Wie möchtest du<br>weitermachen?</h1>
