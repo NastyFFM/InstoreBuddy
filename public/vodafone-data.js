@@ -43,7 +43,8 @@ export const VF_MODELS = [
 export const normalize = (name) => String(name || '').replace(/\s*\(.*\)$/, '').replace(/\s+5G$/i, '').trim();
 export const vfFind = (name) => VF_MODELS.find((m) => m.name.toLowerCase() === normalize(name).toLowerCase()) || null;
 export const generation = (m) => CURRENT_YEAR - m.year; // 1 = N-1
-export const eligible = (m) => !!m && generation(m) >= 1 && generation(m) <= SERIES_WINDOW[m.series];
+// the current generation (N: S26, Z Fold8 / Flip8, FE …) is included: unlikely to be traded in, but it must be selectable and recognised
+export const eligible = (m) => !!m && generation(m) >= 0 && generation(m) <= SERIES_WINDOW[m.series];
 
 const TOP_STORAGE = { flag: '1 TB', high: '512 GB', base: '256 GB', entry: '128 GB' };
 // "up to": the phone version with the most storage and no damage
