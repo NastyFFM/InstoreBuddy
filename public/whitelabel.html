@@ -310,7 +310,7 @@ const shell = (body) => `${header()}${body}${footer()}`;
 const SCREENS = {
   detect: () => shell(`<main class="in status"><h1>Wir erkennen<br>dein Handy …</h1><p class="sub">Einen Moment bitte.</p><div class="bar"><i></i></div></main>`),
   // not a Samsung phone (iPhone, other brands): no redirect, an empty page with a centred note
-  redirect: () => `<main class="nosam"><h1>This phone is not a Samsung Device</h1><p>It has been redirected to the channel partner's own trade in service for non-Samsung Phones</p></main>`,
+  redirect: () => `<main class="nosam"><h1>Dieses Handy ist kein Samsung-Gerät</h1><p>Du wirst zum eigenen Trade-in-Service des Vertriebspartners für Nicht-Samsung-Handys weitergeleitet</p></main>`,
   pick: () => {
     const q = st.search.trim().toLowerCase();
     const list = (q ? ELIGIBLE.filter((m) => m.name.toLowerCase().includes(q)) : NEWEST).slice(0, 4);
