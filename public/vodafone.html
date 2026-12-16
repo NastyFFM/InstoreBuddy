@@ -46,6 +46,10 @@
   .big .eur { font-size:.62em; letter-spacing:0; }
   .vhero .fine { margin-top:20px; font-size:16px; line-height:1.5; max-width:36ch; }
   .minor { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:22px; padding-bottom:8px; } .minor .wlink { margin-top:10px; }
+  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; margin-top:10px; border:1px solid var(--black); border-radius:8px; overflow:hidden; }
+  .seg button { height:48px; background:#fff; color:var(--black); font:400 16px var(--font); }
+  .seg button + button { border-left:1px solid var(--black); }
+  .seg button.on { background:#f2f2f2; font-weight:700; box-shadow:inset 0 -4px 0 var(--red); }
   .wlink { display:inline-block; margin-top:18px; font-weight:400; font-size:16px; color:var(--ink); text-decoration:underline; text-underline-offset:3px; }
   /* buttons: flat rectangles, red = primary, black = secondary */
   .btn, .cta { display:block; width:100%; min-height:56px; padding:15px 22px; border-radius:8px; font-weight:400; font-size:20px; line-height:1.25; text-align:center; color:#fff; background:var(--red); }
@@ -160,7 +164,7 @@ const F = '/assets/figma/';
 const V = '/assets/vodafone/';
 const EXPLORE = ['camera', 'display', 'battery', 'ai']; // comparisons shown on the phone (dots = this order)
 
-// ---- journey state: detect → storage → tradein → (continue | home | home → explore / feature screens)
+// ---- journey state: detect → tradein (value + storage selector) → (continue | home | home → explore / feature screens)
 const st = { step: 'detect', cur: null, storage: null, max: 0, cnt: 0, search: '', newKey: 's26u', feature: 'camera', motion: null, zoom: 1, hlock: true, posture: null, pv: pvInitial() };
 // the Samsung feature screens (Horizontal Lock, Privacy Display, Space Zoom) are written for a paired TV; here there is none
 const send = () => false;
@@ -190,9 +194,9 @@ function decide(raw) {
   if (/^SM-/i.test(n)) return { to: 'pick' }; // a Samsung we cannot name from its code
   return { to: 'redirect' }; // other Galaxy models (Fold, Flip, Tab …) and other manufacturers
 }
-function setPhone(m) { st.cur = { ...m, ...(find(m.name) || {}) }; st.storage = null; st.max = maxValue(m); }
-// ask for the storage size first; a phone with only one version skips the question
-const toStorage = () => { if (storageOptions(st.cur).length < 2) { st.max = valueFor(st.cur, null); go('tradein'); } else go('storage'); };
+// the value starts at the smallest storage version; the storage selector on the value screen raises it
+function setPhone(m) { st.cur = { ...m, ...(find(m.name) || {}) }; st.storage = storageOptions(m)[0]; st.max = valueFor(m, st.storage); }
+const toStorage = () => go('tradein');
 async function detect() {
   const override = new URLSearchParams(location.search).get('model');
   const t0 = performance.now();
@@ -321,20 +325,17 @@ const SCREENS = {
     ${q && !list.length ? `<a class="second" style="margin-top:28px" href="${TRADEIN_URL}">Mein Handy ist nicht dabei → Vodafone Trade-In</a>` : ''}</main>
     ${bottom('Meinen Trade-in-Wert anzeigen', 'use', '', '', !st.cur)}`);
   },
-  storage: () => shell(`<main class="in" style="padding-top:34px"><h1>Wie viel Speicher hat dein ${esc(curName())}?</h1>
-    <p class="sub">Der Speicher beeinflusst deinen Trade-in-Wert. Du findest ihn in den Einstellungen unter „Gerätewartung“ oder auf der Verpackung.</p>
-    ${storageOptions(st.cur).map((g) => `<button class="opt store" data-act="storage" data-g="${esc(g)}"><span><b>${esc(g)}</b></span>${ARROW('#FE000C')}</button>`).join('')}
-    <button class="opt store" data-act="storage" data-g=""><span><b>Ich weiß es nicht</b><small>Wir zeigen dir den Wert für den größten Speicher.</small></span>${ARROW('#FE000C')}</button></main>`),
   tradein: () => shell(`<section class="vhero"><div class="in"><span class="eyebrow">DEIN TRADE-IN-WERT</span>
       <h1>Für dein ${esc(curName())} erhältst du bis zu</h1>
       <div class="big" aria-label="bis zu ${eur(st.max)}"><span id="cnt">${nf(st.cnt)}</span><span class="eur">€</span></div>
-      <p class="fine">Maximalwert ${st.storage ? `für die Version mit ${esc(st.storage)} Speicher` : 'für die Version mit dem meisten Speicher'} und ohne Schäden. Den endgültigen Trade-in-Wert bestätigen wir nach einem kurzen Check deines Handys.</p>
+      ${storageOptions(st.cur).length > 1 ? `<p class="label" style="margin-top:22px">SPEICHER AUSWÄHLEN</p>
+      <div class="seg" role="radiogroup" aria-label="Speicher">${storageOptions(st.cur).map((g) => `<button role="radio" aria-checked="${g === st.storage}" class="${g === st.storage ? 'on' : ''}" data-act="storage" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>` : ''}
+      <p class="fine">Maximalwert für die Version mit ${esc(st.storage)} Speicher und ohne Schäden. Den endgültigen Trade-in-Wert bestätigen wir nach einem kurzen Check deines Handys.</p>
       </div></section>
     <main class="in" style="padding-top:34px"><h2 class="h" style="margin-bottom:18px">Wie möchtest du weitermachen?</h2>
       <button class="btn" data-act="team">Weiter mit Trade-in</button>
       <button class="btn dark" data-act="compare">Vergleiche dein ${esc(curName())} mit dem neuen ${esc(nw().name)}</button>
-      <div class="minor"><button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button>
-      ${storageOptions(st.cur).length > 1 ? '<button class="wlink" data-act="again">Speicher ändern</button>' : ''}</div>
+      <div class="minor"><button class="wlink" data-act="choose">Nicht dein Handy? Anderes Modell wählen</button></div>
     </main>`),
   team: () => shell(`<main class="in" style="padding-top:34px"><button class="back" data-act="back">${BACK_ICON}Dein Trade-in-Wert</button>
     <h1 style="margin-top:18px">Wie möchtest du<br>weitermachen?</h1>
@@ -530,16 +531,17 @@ function wireZoom() {
 function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2500); }
 
 // the value counts up from €0 to the "up to" maximum (instantly with reduced motion)
-let counting = false;
+let counting = false, countId = 0;
 function startCount() {
   const el = $('#cnt');
-  if (!el || counting) return;
+  if (!el) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  counting = true;
-  const t0 = performance.now(), D = reduced ? 1 : 1900;
+  counting = true; const id = ++countId; // a newer count (storage switched) supersedes a running one
+  const from = st.cnt, t0 = performance.now(), D = reduced ? 1 : (from ? 700 : 1900);
   requestAnimationFrame(function tick(now) {
+    if (id !== countId) return;
     const p = Math.min(1, (now - t0) / D);
-    st.cnt = Math.round(st.max * (1 - (1 - p) ** 3));
+    st.cnt = Math.round(from + (st.max - from) * (1 - (1 - p) ** 3));
     const n = $('#cnt');
     if (n) n.textContent = nf(st.cnt);
     if (p < 1 && st.step === 'tradein') requestAnimationFrame(tick);
@@ -571,8 +573,8 @@ const ACT = {
   choose: () => { st.search = ''; go('pick'); },
   pick: (el) => { const m = vfFind(el.dataset.name); if (m) setPhone(m); render(); },
   use: () => st.cur && toStorage(),
-  storage: (el) => { st.storage = el.dataset.g || null; st.max = valueFor(st.cur, st.storage); go('tradein'); },
-  again: () => go('storage'),
+  storage: (el) => { // switching the storage re-counts from the value shown to the new one
+    st.storage = el.dataset.g; st.max = valueFor(st.cur, st.storage); const y = scrollY; render(); scrollTo(0, y); },
   copy: (el) => { const say = (t) => () => { el.textContent = t; }; (navigator.clipboard?.writeText(location.href.split('#')[0]) || Promise.reject()).then(say('Link kopiert ✓'), say('Kopieren nicht möglich')); },
   compare: () => go('home'), back: () => go('tradein'), all: () => go('home'),
   team: () => go('team'),
